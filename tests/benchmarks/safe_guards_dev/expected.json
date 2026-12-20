@@ -1,0 +1,7 @@
+{
+  "description": "Generalized v4 dev safe fixture: strong dominating guards and non-security randomness.",
+  "expected": [],
+  "forbid_severities_at_or_above": "medium",
+  "forbid_confirmed": true,
+  "expected_risk_level": "Minimal"
+}

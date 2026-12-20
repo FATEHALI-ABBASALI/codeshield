@@ -1,0 +1,19 @@
+# Pinned backend dependencies (100% AI-free, 100% free)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.5
+pydantic-settings==2.7.1
+SQLAlchemy==2.0.37
+alembic==1.14.1
+asyncpg==0.30.0
+psycopg[binary]==3.2.4
+redis==5.2.1
+celery==5.4.0
+kombu==5.4.2
+httpx==0.28.1
+PyJWT==2.10.1
+python-multipart==0.0.20
+reportlab==4.2.5
+packaging==24.2
+PyYAML==6.0.2
+tomli==2.2.1

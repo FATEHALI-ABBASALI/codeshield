@@ -1,0 +1,9 @@
+{
+  "name": "php_app",
+  "expected": [
+    {"cwe": "CWE-78", "severity": "critical", "line": 3},
+    {"cwe": "CWE-79", "severity": "high", "line": 6},
+    {"cwe": "CWE-22", "severity": "high", "line": 9},
+    {"cwe": "CWE-502", "severity": "high", "line": 11}
+  ]
+}

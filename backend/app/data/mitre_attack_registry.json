@@ -1,0 +1,46 @@
+{
+  "source": "MITRE ATT&CK Enterprise",
+  "version": "15.1",
+  "techniques": {
+    "T1005": {
+      "name": "Data from Local System",
+      "tactic": "Collection"
+    },
+    "T1059": {
+      "name": "Command and Scripting Interpreter",
+      "tactic": "Execution"
+    },
+    "T1059.007": {
+      "name": "Command and Scripting Interpreter: JavaScript",
+      "tactic": "Execution"
+    },
+    "T1110.002": {
+      "name": "Brute Force: Password Cracking",
+      "tactic": "Credential Access"
+    },
+    "T1190": {
+      "name": "Exploit Public-Facing Application",
+      "tactic": "Initial Access"
+    },
+    "T1499.004": {
+      "name": "Endpoint Denial of Service: Application or System Exploitation",
+      "tactic": "Impact"
+    },
+    "T1550.001": {
+      "name": "Use Alternate Authentication Material: Application Access Token",
+      "tactic": "Defense Evasion / Lateral Movement"
+    },
+    "T1552.001": {
+      "name": "Unsecured Credentials: Credentials In Files",
+      "tactic": "Credential Access"
+    },
+    "T1557": {
+      "name": "Adversary-in-the-Middle",
+      "tactic": "Credential Access / Collection"
+    },
+    "T1566.002": {
+      "name": "Phishing: Spearphishing Link",
+      "tactic": "Initial Access"
+    }
+  }
+}

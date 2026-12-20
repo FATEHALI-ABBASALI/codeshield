@@ -1,0 +1,1089 @@
+{
+  "version": "6.0.0",
+  "by_cwe": {
+    "CWE-89": {
+      "title": "SQL Injection",
+      "attack_type": "SQL Injection",
+      "beginner_explanation": "Your app glues user text directly into a database query. An attacker can type special database words to read or wipe data.",
+      "why_it_exists": "Dynamic input is interpolated or concatenated into SQL text instead of being passed via bound parameters.",
+      "how_to_abuse": "An attacker enters SQL syntax (quotes, OR 1=1, UNION SELECT) to hijack the query executed by the database.",
+      "possible_damage": "Full database theft, account takeover, modified or deleted records, and in some configurations OS command execution.",
+      "how_to_prevent": "Always use parameterized queries (prepared statements) or ORM bound parameters. Never build SQL strings by interpolation or concatenation.",
+      "secure_coding_approach": "Keep SQL structure static and pass user values in a separate parameter list; allowlist dynamic table or column names.",
+      "code_examples": {
+        "python": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "javascript": "db.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "php": "$stmt = $pdo->prepare('SELECT id FROM users WHERE id = ?');\n$stmt->execute([$_GET['id']]);",
+        "java": "PreparedStatement ps = conn.prepareStatement(\"SELECT id FROM users WHERE id = ?\");\nps.setString(1, id);",
+        "go": "db.Query(\"SELECT id FROM users WHERE id = $1\", r.URL.Query().Get(\"id\"))"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "cursor.execute(f\"SELECT id FROM users WHERE id = '{user_id}'\")",
+          "secure_example": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+          "why_safe": "The database driver binds user_id as data, never as SQL syntax.",
+          "common_mistakes": "Using f-strings, .format(), or % formatting before passing the string to execute().",
+          "how_to_verify": "Re-scan and confirm the CWE-89 finding is no longer detected; test with a quote character input to verify literal matching."
+        },
+        "javascript": {
+          "vulnerable_example": "db.query(\"SELECT id FROM users WHERE id = '\" + req.query.id + \"'\");",
+          "secure_example": "db.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+          "why_safe": "Placeholder parameters ($1 or ?) keep SQL structure separate from untrusted input.",
+          "common_mistakes": "Building SQL with template literals (`SELECT ... ${id}`) instead of passing the value array.",
+          "how_to_verify": "Re-scan and confirm CWE-89 is no longer detected; verify queries reject injected SQL syntax."
+        },
+        "php": {
+          "vulnerable_example": "$pdo->query(\"SELECT id FROM users WHERE id = '\" . $_GET['id'] . \"'\");",
+          "secure_example": "$stmt = $pdo->prepare('SELECT id FROM users WHERE id = ?');\n$stmt->execute([$_GET['id']]);",
+          "why_safe": "Prepared statements bind input values separately from the parsed SQL statement.",
+          "common_mistakes": "Interpolating variables inside double-quoted SQL passed to prepare().",
+          "how_to_verify": "Re-scan and confirm CWE-89 is no longer detected on the database call."
+        },
+        "java": {
+          "vulnerable_example": "stmt.executeQuery(\"SELECT id FROM users WHERE id = '\" + id + \"'\");",
+          "secure_example": "PreparedStatement ps = conn.prepareStatement(\"SELECT id FROM users WHERE id = ?\");\nps.setString(1, id);\nResultSet rs = ps.executeQuery();",
+          "why_safe": "PreparedStatement sends the query template and bound parameter separately.",
+          "common_mistakes": "Concatenating input into a query string before passing it to prepareStatement().",
+          "how_to_verify": "Re-scan and verify the query uses only static SQL with bound parameters."
+        },
+        "go": {
+          "vulnerable_example": "db.Query(\"SELECT id FROM users WHERE id = '\" + r.URL.Query().Get(\"id\") + \"'\")",
+          "secure_example": "db.Query(\"SELECT id FROM users WHERE id = $1\", r.URL.Query().Get(\"id\"))",
+          "why_safe": "database/sql passes placeholder arguments through the driver protocol as typed values.",
+          "common_mistakes": "Using fmt.Sprintf() to construct SQL queries with user parameters.",
+          "how_to_verify": "Re-scan and confirm CWE-89 is no longer detected."
+        }
+      }
+    },
+    "CWE-1336": {
+      "title": "Server-Side Template Injection (SSTI)",
+      "attack_type": "Server-Side Template Injection",
+      "beginner_explanation": "User text is compiled as a live server template instead of plain data, so attackers can run code directly on your server.",
+      "why_it_exists": "Untrusted input becomes part of the template source passed to a dynamic template compilation sink.",
+      "how_to_abuse": "An attacker sends template expressions (e.g. {{ 7*7 }} or engine gadget chains) to leak secrets or execute arbitrary OS commands.",
+      "possible_damage": "Remote Code Execution on the server, full secret exfiltration, and host compromise.",
+      "how_to_prevent": "Use static template files and pass user values strictly as context variables. If dynamic templates are unavoidable, use a sandboxed template environment and never concatenate input into template source.",
+      "secure_coding_approach": "Keep template source static and pass user data only as context variables.",
+      "code_examples": {
+        "python": "return render_template(\"hello.html\", name=request.args.get(\"name\", \"\"))",
+        "javascript": "res.render(\"hello\", { name: req.query.name || \"\" });"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "return render_template_string(\"<h1>Hello \" + name + \"</h1>\")",
+          "secure_example": "return render_template(\"hello.html\", name=request.args.get(\"name\", \"\"))",
+          "why_safe": "Template syntax is loaded from a static file; user data is rendered only as an autoescaped variable.",
+          "common_mistakes": "Building an f-string or concatenated string and passing it to render_template_string() or Template().",
+          "how_to_verify": "Re-scan to confirm CWE-1336 is gone; submit '{{7*7}}' as input and verify it renders literally."
+        },
+        "javascript": {
+          "vulnerable_example": "res.send(ejs.render(\"<h1>Hello \" + req.query.name + \"</h1>\"));",
+          "secure_example": "res.render(\"hello\", { name: String(req.query.name || \"\") });",
+          "why_safe": "Static template views compile once and escape bound variables in output context.",
+          "common_mistakes": "Interpolating request input directly into template source strings passed to compile() or render().",
+          "how_to_verify": "Re-scan and confirm dynamic template compilation is removed."
+        }
+      }
+    },
+    "CWE-79": {
+      "title": "Cross-Site Scripting (XSS)",
+      "attack_type": "Cross-Site Scripting (XSS)",
+      "beginner_explanation": "Untrusted text is rendered straight into a web page as HTML, letting attackers run JavaScript inside other users' browsers.",
+      "why_it_exists": "Dynamic input reaches an unescaped HTML/DOM sink without context-appropriate encoding.",
+      "how_to_abuse": "An attacker injects <script> tags or event handlers (onerror=...) to execute arbitrary JS in a victim's session.",
+      "possible_damage": "Session hijacking, unauthorized actions as the user, credential theft, and site defacement.",
+      "how_to_prevent": "Keep template autoescaping enabled, escape untrusted values for the exact output context (HTML body, attribute, JS, URL), avoid disabling escaping on user input, and enforce a strict Content-Security-Policy (CSP).",
+      "secure_coding_approach": "Escape output for its exact context or render plain text APIs; sanitize intentional rich HTML with a vetted allowlist sanitizer.",
+      "code_examples": {
+        "python": "from markupsafe import escape\nreturn f\"<h1>Hello {escape(name)}</h1>\"",
+        "javascript": "element.textContent = userInput;",
+        "php": "echo htmlspecialchars($_GET['name'] ?? '', ENT_QUOTES, 'UTF-8');",
+        "go": "html.EscapeString(r.URL.Query().Get(\"name\"))"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "return f\"<h1>Hello {request.args.get('name', '')}</h1>\"",
+          "secure_example": "from markupsafe import escape\nreturn f\"<h1>Hello {escape(name)}</h1>\"",
+          "why_safe": "markupsafe.escape encodes HTML special characters so input renders as plain text, not markup.",
+          "common_mistakes": "Wrapping untrusted input in Markup() or using the Jinja |safe filter.",
+          "how_to_verify": "Re-scan and verify CWE-79 is gone; pass '<script>alert(1)</script>' and confirm it is escaped."
+        },
+        "javascript": {
+          "vulnerable_example": "res.send(\"<h1>Hello \" + req.query.name + \"</h1>\");",
+          "secure_example": "const escapeHtml = require(\"escape-html\");\nres.send(\"<h1>Hello \" + escapeHtml(String(req.query.name || \"\")) + \"</h1>\");",
+          "why_safe": "Encodes HTML special characters on the server before sending the response body (or use an auto-escaping template / res.json()).",
+          "common_mistakes": "Using res.send() with raw request input or recommending browser-only DOM APIs for server-side Express handlers.",
+          "how_to_verify": "Re-scan and confirm CWE-79 is gone; request '?name=<script>alert(1)</script>' and verify HTML entities are escaped."
+        },
+        "php": {
+          "vulnerable_example": "echo \"<h1>Hello \" . $_GET['name'] . \"</h1>\";",
+          "secure_example": "echo htmlspecialchars($_GET['name'] ?? '', ENT_QUOTES, 'UTF-8');",
+          "why_safe": "htmlspecialchars with ENT_QUOTES and UTF-8 encodes tags and quotes in HTML contexts.",
+          "common_mistakes": "Omitting ENT_QUOTES or forgetting charset UTF-8.",
+          "how_to_verify": "Re-scan and confirm unescaped echo of request parameters is removed."
+        },
+        "go": {
+          "vulnerable_example": "fmt.Fprintf(w, \"<h1>Hello %s</h1>\", r.URL.Query().Get(\"name\"))",
+          "secure_example": "tmpl.Execute(w, map[string]string{\"Name\": r.URL.Query().Get(\"name\")})",
+          "why_safe": "html/template applies context-aware escaping automatically.",
+          "common_mistakes": "Using text/template instead of html/template for HTML responses.",
+          "how_to_verify": "Re-scan and verify html/template or html.EscapeString is used."
+        }
+      }
+    },
+    "CWE-78": {
+      "title": "OS Command Injection",
+      "attack_type": "Command Injection",
+      "beginner_explanation": "Your app passes user input into a system command shell. Attackers can sneak in extra commands and take over the server.",
+      "why_it_exists": "A subprocess runs through a shell interpreter using input influenced by users.",
+      "how_to_abuse": "An attacker injects shell metacharacters (;, |, &&, $(), backticks) to execute arbitrary OS commands.",
+      "possible_damage": "Complete server compromise, theft of source code and secrets, malware installation, and destructive actions.",
+      "how_to_prevent": "Avoid invoking a shell. Pass the executable and arguments as an array with strict input validation (allowlist or typed format checks).",
+      "secure_coding_approach": "Prefer native standard-library APIs over external processes; validate every dynamic argument strictly.",
+      "code_examples": {
+        "python": "subprocess.run([\"ping\", \"-c\", \"1\", host], shell=False, check=True)",
+        "javascript": "execFile(\"ping\", [\"-c\", \"1\", host], cb);",
+        "php": "exec('ping -c 1 ' . escapeshellarg($host));",
+        "java": "new ProcessBuilder(\"ping\", \"-c\", \"1\", host).start();",
+        "go": "exec.Command(\"ping\", \"-c\", \"1\", host).Run()"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "subprocess.run(\"ping -c 1 \" + host, shell=True)",
+          "secure_example": "import ipaddress\nimport subprocess\naddr = str(ipaddress.ip_address(host))\nsubprocess.run([\"ping\", \"-c\", \"1\", addr], shell=False, check=True)",
+          "why_safe": "Argument-list execution with shell=False bypasses the shell parser, and ip_address rejects non-IP strings.",
+          "common_mistakes": "Keeping shell=True with f-strings, or using os.system() instead of subprocess.run().",
+          "how_to_verify": "Re-scan to confirm CWE-78 is gone; confirm input like '127.0.0.1;id' is rejected."
+        },
+        "javascript": {
+          "vulnerable_example": "exec(\"ping -c 1 \" + req.query.host, cb);",
+          "secure_example": "execFile(\"ping\", [\"-c\", \"1\", validatedHost], { shell: false }, cb);",
+          "why_safe": "execFile passes arguments directly to the executable without spawning a shell interpreter.",
+          "common_mistakes": "Using child_process.exec() or passing { shell: true } with user-controlled arguments.",
+          "how_to_verify": "Re-scan and confirm shell invocation is removed and host is validated against an allowlist."
+        },
+        "php": {
+          "vulnerable_example": "system(\"ping -c 1 \" . $_GET['host']);",
+          "secure_example": "$host = filter_var($_GET['host'], FILTER_VALIDATE_IP);\nif ($host === false) { http_response_code(400); exit; }\nexec('ping -c 1 ' . escapeshellarg($host));",
+          "why_safe": "IP validation plus escapeshellarg prevents shell metacharacter injection.",
+          "common_mistakes": "Calling system() or shell_exec() with unvalidated input.",
+          "how_to_verify": "Re-scan and confirm input validation and escapeshellarg are in place."
+        },
+        "java": {
+          "vulnerable_example": "Runtime.getRuntime().exec(new String[]{\"sh\", \"-c\", \"ping -c 1 \" + host});",
+          "secure_example": "new ProcessBuilder(\"ping\", \"-c\", \"1\", validatedHost).start();",
+          "why_safe": "ProcessBuilder passes each argument directly without invoking /bin/sh.",
+          "common_mistakes": "Passing 'sh -c' or 'cmd /c' to ProcessBuilder.",
+          "how_to_verify": "Re-scan and verify no shell wrapper is invoked."
+        },
+        "go": {
+          "vulnerable_example": "exec.Command(\"sh\", \"-c\", \"ping -c 1 \"+host).Run()",
+          "secure_example": "exec.Command(\"ping\", \"-c\", \"1\", validatedHost).Run()",
+          "why_safe": "exec.Command invokes the binary directly without shell interpretation.",
+          "common_mistakes": "Wrapping commands in exec.Command(\"sh\", \"-c\", ...).",
+          "how_to_verify": "Re-scan and verify arguments are validated and passed without a shell."
+        }
+      }
+    },
+    "CWE-502": {
+      "title": "Insecure Deserialization",
+      "attack_type": "Insecure Deserialization",
+      "beginner_explanation": "Your app unpacks raw binary or object data from untrusted input, which can secretly run attacker code while loading.",
+      "why_it_exists": "Unsafe object deserializers reconstruct arbitrary classes or executable objects from untrusted payloads.",
+      "how_to_abuse": "An attacker supplies a crafted gadget payload that runs code the moment deserialization occurs.",
+      "possible_damage": "Immediate Remote Code Execution (RCE), full host takeover, or denial of service.",
+      "how_to_prevent": "Never deserialize untrusted data with executable object loaders. Use JSON or schema-validated safe data formats; if binary formats are unavoidable, authenticate payloads with HMAC before parsing.",
+      "secure_coding_approach": "Parse strictly as plain data structures and validate every field against an explicit schema.",
+      "code_examples": {
+        "python": "data = json.loads(request.data)",
+        "javascript": "const data = JSON.parse(rawBody);",
+        "php": "$data = json_decode($input, true, 512, JSON_THROW_ON_ERROR);",
+        "java": "ObjectMapper mapper = new ObjectMapper();\nMyDto dto = mapper.readValue(json, MyDto.class);"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "obj = pickle.loads(request.data)",
+          "secure_example": "data = json.loads(request.data.decode(\"utf-8\"))",
+          "why_safe": "json.loads parses plain data types only and never imports classes or calls __reduce__.",
+          "common_mistakes": "Using pickle, marshal, dill, jsonpickle, or yaml.load without SafeLoader on untrusted bytes.",
+          "how_to_verify": "Re-scan and confirm CWE-502 is gone; verify invalid JSON fails cleanly."
+        },
+        "javascript": {
+          "vulnerable_example": "const obj = serialize.unserialize(req.body.payload);",
+          "secure_example": "const obj = JSON.parse(req.body.payload);",
+          "why_safe": "JSON.parse returns plain objects/arrays and cannot deserialize executable functions (unlike node-serialize).",
+          "common_mistakes": "Using node-serialize unserialize() or unsafe YAML loaders on client input.",
+          "how_to_verify": "Re-scan and confirm node-serialize is removed from code and package manifests."
+        },
+        "php": {
+          "vulnerable_example": "$obj = unserialize($_POST['data']);",
+          "secure_example": "$data = json_decode($_POST['data'], true, 512, JSON_THROW_ON_ERROR);",
+          "why_safe": "json_decode parses inert data arrays without invoking magic methods like __wakeup().",
+          "common_mistakes": "Calling unserialize() without allowed_classes => false (prefer JSON entirely).",
+          "how_to_verify": "Re-scan and confirm unserialize() is replaced with json_decode()."
+        },
+        "java": {
+          "vulnerable_example": "ObjectInputStream ois = new ObjectInputStream(in);\nObject obj = ois.readObject();",
+          "secure_example": "ObjectMapper mapper = new ObjectMapper();\nMyDto dto = mapper.readValue(json, MyDto.class);",
+          "why_safe": "Strict DTO binding parses only declared fields instead of arbitrary gadget classes.",
+          "common_mistakes": "Enabling default typing on ObjectMapper or calling raw ObjectInputStream.readObject().",
+          "how_to_verify": "Re-scan and verify ObjectInputStream is removed or strictly filtered."
+        }
+      }
+    },
+    "CWE-94": {
+      "title": "Dynamic Code Execution (eval/exec)",
+      "attack_type": "Remote Code Execution",
+      "beginner_explanation": "Functions that execute text as live program code let attackers control your app if they influence that text.",
+      "why_it_exists": "Runtime code evaluation APIs parse and run dynamic strings constructed from untrusted data.",
+      "how_to_abuse": "An attacker supplies code expressions to escape intended behavior and execute arbitrary commands.",
+      "possible_damage": "Full application compromise, secret disclosure, and arbitrary OS command execution.",
+      "how_to_prevent": "Remove dynamic code evaluation completely and use safe data parsers or explicit lookup maps of allowed operations.",
+      "secure_coding_approach": "Replace dynamic evaluation with structured data parsing or an allowlisted dispatch table.",
+      "code_examples": {
+        "python": "value = ast.literal_eval(raw_literal)",
+        "javascript": "const data = JSON.parse(rawInput);",
+        "php": "$data = json_decode($rawInput, true);"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "result = eval(request.args.get(\"expr\", \"0\"))",
+          "secure_example": "import ast\nvalue = ast.literal_eval(raw_literal)",
+          "why_safe": "ast.literal_eval parses only Python literals and never calls functions or imports.",
+          "common_mistakes": "Using eval() or exec() even with restricted globals dict (still escapable).",
+          "how_to_verify": "Re-scan and verify eval/exec/compile are removed on untrusted paths."
+        },
+        "javascript": {
+          "vulnerable_example": "const result = eval(req.query.expr);",
+          "secure_example": "const data = JSON.parse(rawInput);",
+          "why_safe": "JSON.parse handles structured data without compiling or executing JavaScript code.",
+          "common_mistakes": "Replacing eval() with new Function(), vm.runInNewContext(), or string-argument setTimeout().",
+          "how_to_verify": "Re-scan and confirm dynamic code evaluation sinks are eliminated."
+        },
+        "php": {
+          "vulnerable_example": "eval(\"return \" . $_GET['expr'] . \";\");",
+          "secure_example": "$data = json_decode($rawInput, true, 512, JSON_THROW_ON_ERROR);",
+          "why_safe": "json_decode parses plain data without invoking the PHP interpreter on input.",
+          "common_mistakes": "Using eval(), create_function(), or string assert() on user data.",
+          "how_to_verify": "Re-scan and verify eval/assert sinks are removed."
+        }
+      }
+    },
+    "CWE-22": {
+      "title": "Path Traversal",
+      "attack_type": "Path Traversal",
+      "beginner_explanation": "A user controls which file name your app opens. Typing '../' lets them jump outside your folder and read private files.",
+      "why_it_exists": "User-supplied paths reach filesystem operations without verifying the canonical real path stays inside an allowed base directory.",
+      "how_to_abuse": "An attacker sends '../../etc/passwd' or absolute paths to read or overwrite sensitive server files.",
+      "possible_damage": "Disclosure of .env secrets, SSH keys, source code, and configuration files, or arbitrary file overwrite.",
+      "how_to_prevent": "Strip directory components, resolve the canonical real path, and verify it stays strictly inside the base directory before opening or sending the file.",
+      "secure_coding_approach": "Canonicalize the joined path, enforce a base-directory containment check with path separator, and reject absolute paths or '..' segments.",
+      "code_examples": {
+        "python": "target = (BASE_DIR / secure_filename(name)).resolve()\nif not str(target).startswith(str(BASE_DIR.resolve()) + os.sep):\n    abort(400)\nwith open(target, \"r\") as f:\n    return f.read()",
+        "javascript": "const base = path.resolve(BASE_DIR);\nconst target = path.resolve(base, path.basename(req.query.file));\nif (!target.startsWith(base + path.sep)) return res.status(400).end();\nres.sendFile(target);",
+        "go": "clean := filepath.Base(r.URL.Query().Get(\"file\"))\nfull := filepath.Join(baseDir, clean)"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "with open(\"uploads/\" + request.args[\"file\"]) as f:\n    return f.read()",
+          "secure_example": "from pathlib import Path\nfrom werkzeug.utils import secure_filename\ntarget = (BASE_DIR / secure_filename(name)).resolve()\nif not target.is_relative_to(BASE_DIR.resolve()):\n    abort(400)\nreturn send_from_directory(BASE_DIR, target.name)",
+          "why_safe": "secure_filename strips traversal characters and is_relative_to enforces strict directory containment.",
+          "common_mistakes": "Checking only 'if \"..\" in name' or using startswith(base) without trailing separator.",
+          "how_to_verify": "Re-scan and confirm CWE-22 is gone; test '../etc/passwd' returns 400."
+        },
+        "javascript": {
+          "vulnerable_example": "res.sendFile(path.join(UPLOAD_DIR, req.query.file));",
+          "secure_example": "const base = path.resolve(UPLOAD_DIR);\nconst safe = path.basename(String(req.query.file || \"\"));\nconst target = path.resolve(base, safe);\nif (!target.startsWith(base + path.sep)) return res.status(400).end();\nres.sendFile(target);",
+          "why_safe": "path.basename removes directories and the base + path.sep prefix check blocks escape attempts.",
+          "common_mistakes": "Checking startsWith(base) without path.sep (allows sibling prefix bypass like /uploads2).",
+          "how_to_verify": "Re-scan and verify path traversal returns 400."
+        },
+        "go": {
+          "vulnerable_example": "os.ReadFile(filepath.Join(baseDir, r.URL.Query().Get(\"file\")))",
+          "secure_example": "base, _ := filepath.Abs(baseDir)\ntarget, _ := filepath.Abs(filepath.Join(base, filepath.Base(name)))\nif !strings.HasPrefix(target, base+string(filepath.Separator)) { http.Error(w, \"bad path\", 400); return }",
+          "why_safe": "filepath.Base and separator-terminated prefix checking keep reads strictly within baseDir.",
+          "common_mistakes": "Using filepath.Join alone \u2014 Join cleans '../' relative to root and can escape baseDir.",
+          "how_to_verify": "Re-scan and verify escape paths are rejected with HTTP 400."
+        }
+      }
+    },
+    "CWE-918": {
+      "title": "Server-Side Request Forgery (SSRF)",
+      "attack_type": "Server-Side Request Forgery (SSRF)",
+      "beginner_explanation": "Your server visits whatever web address a user sends. Attackers can point it at hidden internal servers or cloud credentials.",
+      "why_it_exists": "An outbound HTTP client requests a user-supplied URL without scheme/host allowlist and private-IP checks.",
+      "how_to_abuse": "An attacker passes http://127.0.0.1:8080/admin or http://169.254.169.254/latest/meta-data/ to reach internal-only services.",
+      "possible_damage": "Cloud credential theft, internal network scanning, and unauthorized access to internal admin APIs.",
+      "how_to_prevent": "Allow only approved schemes (https) and exact allowlisted hostnames, resolve DNS and block private/loopback/link-local IP ranges, disable or re-validate redirects, and set explicit request timeouts.",
+      "secure_coding_approach": "Validate URL components strictly before every outbound request and never return raw internal error bodies to callers.",
+      "code_examples": {
+        "python": "parsed = urlparse(url)\nif parsed.scheme != \"https\" or parsed.hostname not in ALLOWED_HOSTS:\n    abort(400)\nrequests.get(url, timeout=5, allow_redirects=False)",
+        "javascript": "const u = new URL(req.query.url);\nif (u.protocol !== \"https:\" || !ALLOWED_HOSTS.has(u.hostname)) return res.status(400).end();\nawait fetch(u.toString(), { redirect: \"error\", signal: AbortSignal.timeout(5000) });",
+        "go": "u, err := url.Parse(raw)\nif err != nil || u.Scheme != \"https\" || !allowedHosts[u.Hostname()] {\n    http.Error(w, \"bad url\", 400)\n    return\n}"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "return requests.get(request.args[\"url\"]).text",
+          "secure_example": "parsed = urlparse(url)\nif parsed.scheme != \"https\" or parsed.hostname not in ALLOWED_HOSTS:\n    abort(400)\nresp = requests.get(url, timeout=5, allow_redirects=False)",
+          "why_safe": "Strict scheme and hostname allowlist plus disabled redirects block internal/metadata requests.",
+          "common_mistakes": "Using substring checks like '\"example.com\" in url' or allowing redirects to arbitrary hosts.",
+          "how_to_verify": "Re-scan and confirm SSRF is suppressed by the allowlist guard; test 127.0.0.1 is rejected."
+        },
+        "javascript": {
+          "vulnerable_example": "const r = await fetch(req.query.url);",
+          "secure_example": "const u = new URL(String(req.query.url || \"\"));\nif (u.protocol !== \"https:\" || !ALLOWED_HOSTS.has(u.hostname)) {\n  return res.status(400).end();\n}\nconst r = await fetch(u.toString(), { redirect: \"error\", signal: AbortSignal.timeout(5000) });",
+          "why_safe": "URL parsing validates exact protocol and host membership; redirect: 'error' stops open hops.",
+          "common_mistakes": "Checking url.startsWith('http') without validating hostname.",
+          "how_to_verify": "Re-scan and verify internal URLs return HTTP 400."
+        },
+        "go": {
+          "vulnerable_example": "resp, err := http.Get(r.URL.Query().Get(\"url\"))",
+          "secure_example": "u, err := url.Parse(raw)\nif err != nil || u.Scheme != \"https\" || !allowedHosts[u.Hostname()] {\n    http.Error(w, \"bad url\", 400)\n    return\n}",
+          "why_safe": "Exact host allowlist prevents reaching internal services.",
+          "common_mistakes": "Allowing http.DefaultClient to follow redirects to private IPs.",
+          "how_to_verify": "Re-scan and verify non-allowlisted hosts are rejected."
+        }
+      }
+    },
+    "CWE-798": {
+      "title": "Hardcoded Secret or Credential",
+      "attack_type": "Hardcoded Secret",
+      "beginner_explanation": "A password, API key, or secret token is written directly inside your code. Anyone who sees the code gets full access.",
+      "why_it_exists": "Credentials or signing keys are stored as string literals in source code instead of being loaded from environment variables or a secret manager.",
+      "how_to_abuse": "Anyone reading the repo, git history, Docker image, or logs steals the credential and impersonates your app.",
+      "possible_damage": "Unauthorized access to cloud accounts, databases, APIs, or forged session tokens.",
+      "how_to_prevent": "Read secrets from environment variables or a secret manager, rotate the exposed credential immediately, and note that git history may still contain the old value.",
+      "secure_coding_approach": "Commit only placeholder variable names in .env.example and inject real credentials at runtime.",
+      "code_examples": {
+        "python": "import os\nSECRET_KEY = os.environ[\"SECRET_KEY\"]",
+        "javascript": "const apiKey = process.env.API_KEY;",
+        "php": "$apiKey = getenv('API_KEY');",
+        "go": "apiKey := os.Getenv(\"API_KEY\")"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "SECRET_KEY = \"sk_live_example_replaced\"",
+          "secure_example": "import os\nSECRET_KEY = os.environ[\"SECRET_KEY\"]",
+          "why_safe": "Secrets live outside source control and can be rotated without code changes.",
+          "common_mistakes": "Leaving fallback default literals like os.environ.get('SECRET', 'hardcoded-secret').",
+          "how_to_verify": "Re-scan and confirm CWE-798 is gone; rotate the exposed secret and scrub git history if committed."
+        },
+        "javascript": {
+          "vulnerable_example": "const DB_PASSWORD = \"hardcoded_value_here\";",
+          "secure_example": "const DB_PASSWORD = process.env.DB_PASSWORD;\nif (!DB_PASSWORD) throw new Error(\"DB_PASSWORD is required\");",
+          "why_safe": "Reads credentials from runtime environment and fails fast when missing.",
+          "common_mistakes": "Committing real credentials inside config objects or .env files.",
+          "how_to_verify": "Re-scan and confirm no credential literals remain; rotate exposed credentials."
+        },
+        "php": {
+          "vulnerable_example": "$apiKey = \"hardcoded_value_here\";",
+          "secure_example": "$apiKey = getenv('API_KEY');\nif (!$apiKey) { throw new RuntimeException('API_KEY missing'); }",
+          "why_safe": "Loads secret outside source code at runtime.",
+          "common_mistakes": "Hardcoding keys in committed config.php files.",
+          "how_to_verify": "Re-scan and confirm secret literals are removed."
+        },
+        "go": {
+          "vulnerable_example": "apiKey := \"hardcoded_value_here\"",
+          "secure_example": "apiKey := os.Getenv(\"API_KEY\")",
+          "why_safe": "Reads credentials from runtime environment variables.",
+          "common_mistakes": "Embedding keys as package constants.",
+          "how_to_verify": "Re-scan and confirm CWE-798 is cleared."
+        }
+      }
+    },
+    "CWE-489": {
+      "title": "Debug Mode Exposed",
+      "attack_type": "Debug Mode Exposed",
+      "beginner_explanation": "Your app's debug mode is turned on. If exposed to others, attackers can see internal details or even run code via the debugger.",
+      "why_it_exists": "A web server is started with debug mode enabled, exposing interactive tracebacks or developer tooling.",
+      "how_to_abuse": "An attacker triggers an exception to inspect stack traces, local variables, or access the interactive debugger console.",
+      "possible_damage": "Information disclosure and potential Remote Code Execution if the interactive debugger is reachable.",
+      "how_to_prevent": "Disable debug mode (debug=False), bind development servers to 127.0.0.1, and run behind a production WSGI server.",
+      "secure_coding_approach": "Default debug flags to false and drive them strictly from local environment configuration.",
+      "code_examples": {
+        "python": "if __name__ == \"__main__\":\n    app.run(host=\"127.0.0.1\", port=5000, debug=False)"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "app.run(host=\"0.0.0.0\", debug=True)",
+          "secure_example": "if __name__ == \"__main__\":\n    app.run(host=\"127.0.0.1\", port=5000, debug=False)",
+          "why_safe": "Disables the Werkzeug debugger and binds only to loopback; use Gunicorn/uWSGI for production.",
+          "common_mistakes": "Leaving debug=True in committed entrypoints or binding dev servers to 0.0.0.0.",
+          "how_to_verify": "Re-scan and confirm CWE-489 is no longer detected."
+        }
+      }
+    },
+    "CWE-1327": {
+      "title": "Binding to an Unrestricted IP Address",
+      "attack_type": "Debug Mode Exposed",
+      "beginner_explanation": "The server listens on 0.0.0.0 (every network card) instead of localhost only, exposing it to other devices on the network.",
+      "why_it_exists": "Binding directly to 0.0.0.0 exposes development servers beyond the local machine.",
+      "how_to_abuse": "Any device on the same LAN or public network can reach the server or debugger directly.",
+      "possible_damage": "Unintended exposure of internal endpoints, stack traces, or debug consoles.",
+      "how_to_prevent": "Bind development servers to 127.0.0.1 unless network exposure is explicitly intended and protected.",
+      "secure_coding_approach": "Default host binding to loopback in code and drive explicit binds via environment configuration.",
+      "code_examples": {
+        "python": "app.run(host=\"127.0.0.1\", port=5000, debug=False)",
+        "javascript": "app.listen(3000, \"127.0.0.1\");"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "app.run(host=\"0.0.0.0\", port=5000)",
+          "secure_example": "app.run(host=\"127.0.0.1\", port=5000, debug=False)",
+          "why_safe": "Loopback binding restricts access to the local machine.",
+          "common_mistakes": "Binding directly to 0.0.0.0 during local development.",
+          "how_to_verify": "Re-scan and verify the bind host is 127.0.0.1."
+        },
+        "javascript": {
+          "vulnerable_example": "app.listen(3000, \"0.0.0.0\");",
+          "secure_example": "app.listen(3000, \"127.0.0.1\");",
+          "why_safe": "Restricts listener socket to localhost.",
+          "common_mistakes": "Leaving 0.0.0.0 hardcoded outside controlled container networks.",
+          "how_to_verify": "Re-scan and verify bind host configuration."
+        }
+      }
+    },
+    "CWE-916": {
+      "title": "Weak Password Hashing Algorithm",
+      "attack_type": "Weak Password Hashing",
+      "beginner_explanation": "Passwords are scrambled using MD5 or SHA-1, which modern computers can guess billions of times per second.",
+      "why_it_exists": "Fast, unsalted hash algorithms are used inside a password-handling context instead of a slow memory-hard KDF.",
+      "how_to_abuse": "If password hashes leak, attackers crack them rapidly using GPUs and rainbow tables.",
+      "possible_damage": "Mass account takeover and credential-stuffing attacks against users who reuse passwords.",
+      "how_to_prevent": "Use Argon2id (preferred), scrypt, or bcrypt with a unique per-password salt. Migrate existing weak hashes on next user login.",
+      "secure_coding_approach": "Never use general-purpose fast hashes for passwords; adopt a memory-hard KDF library.",
+      "code_examples": {
+        "python": "from werkzeug.security import generate_password_hash\ndef hash_password(password: str) -> str:\n    return generate_password_hash(password)",
+        "javascript": "const hash = await bcrypt.hash(password, 12);"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "return hashlib.md5(password.encode()).hexdigest()",
+          "secure_example": "from werkzeug.security import generate_password_hash\ndef hash_password(password: str) -> str:\n    return generate_password_hash(password)",
+          "why_safe": "Uses salted scrypt/PBKDF2 (or prefer argon2-cffi Argon2id) to slow down offline guessing.",
+          "common_mistakes": "Switching MD5 to SHA-256 for passwords \u2014 SHA-256 is still too fast for credentials.",
+          "how_to_verify": "Re-scan and confirm CWE-916 is no longer detected."
+        },
+        "javascript": {
+          "vulnerable_example": "return crypto.createHash(\"md5\").update(password).digest(\"hex\");",
+          "secure_example": "const hash = await bcrypt.hash(password, 12);",
+          "why_safe": "bcrypt adds per-user salt and tunable work factor to resist GPU cracking.",
+          "common_mistakes": "Using crypto.createHash('sha256') for password storage.",
+          "how_to_verify": "Re-scan and verify bcrypt/scrypt/argon2 is used for password hashing."
+        }
+      }
+    },
+    "CWE-328": {
+      "title": "Weak Cryptographic Hash (MD5 / SHA-1)",
+      "attack_type": "Weak Cryptography",
+      "beginner_explanation": "MD5 and SHA-1 are outdated and easy to break. Use SHA-256 for checksums or Argon2/bcrypt for passwords.",
+      "why_it_exists": "MD5 or SHA-1 is called where stronger collision resistance or security hashing is needed.",
+      "how_to_abuse": "Attackers generate hash collisions or rapidly brute-force weak digests.",
+      "possible_damage": "Tampered integrity checks or cracked sensitive values.",
+      "how_to_prevent": "Use SHA-256 or SHA-3 for integrity checks, and Argon2id/scrypt/bcrypt for passwords.",
+      "secure_coding_approach": "Upgrade legacy MD5/SHA-1 digests to SHA-256 or a password KDF as appropriate.",
+      "code_examples": {
+        "python": "digest = hashlib.sha256(data).hexdigest()",
+        "javascript": "crypto.createHash(\"sha256\").update(data).digest(\"hex\");",
+        "go": "sum := sha256.Sum256(data)"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "digest = hashlib.md5(data).hexdigest()",
+          "secure_example": "digest = hashlib.sha256(data).hexdigest()",
+          "why_safe": "SHA-256 provides strong collision resistance for non-password digests.",
+          "common_mistakes": "Using SHA-256 to hash user passwords (use Argon2id/bcrypt/scrypt instead).",
+          "how_to_verify": "Re-scan and confirm CWE-328 is gone."
+        },
+        "javascript": {
+          "vulnerable_example": "crypto.createHash(\"md5\").update(data).digest(\"hex\");",
+          "secure_example": "crypto.createHash(\"sha256\").update(data).digest(\"hex\");",
+          "why_safe": "SHA-256 replaces broken MD5/SHA-1 digests.",
+          "common_mistakes": "Using fast SHA-256 for password storage.",
+          "how_to_verify": "Re-scan and confirm CWE-328 is gone."
+        }
+      }
+    },
+    "CWE-327": {
+      "title": "Broken or Outdated Cryptographic Algorithm",
+      "attack_type": "Weak Cryptography",
+      "beginner_explanation": "An old, broken encryption or hashing algorithm is used. Modern attackers can crack or forge it cheaply.",
+      "why_it_exists": "Legacy algorithms such as MD5, SHA-1, DES, or RC4 are configured instead of modern primitives.",
+      "how_to_abuse": "Attackers exploit published cryptographic breaks or collision attacks against the weak algorithm.",
+      "possible_damage": "Exposed plaintext data, forged integrity tags, or cracked credentials.",
+      "how_to_prevent": "Upgrade to AES-256-GCM or ChaCha20-Poly1305 for encryption, SHA-256/SHA-3 for digests, and Argon2id/bcrypt for passwords.",
+      "secure_coding_approach": "Use vetted high-level cryptographic libraries with safe authenticated defaults.",
+      "code_examples": {
+        "python": "digest = hashlib.sha256(data).hexdigest()",
+        "javascript": "crypto.createHash(\"sha256\").update(data).digest(\"hex\");"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "digest = hashlib.sha1(data).hexdigest()",
+          "secure_example": "digest = hashlib.sha256(data).hexdigest()",
+          "why_safe": "Replaces broken algorithm with SHA-256.",
+          "common_mistakes": "Retaining MD5/SHA-1/DES for compatibility without security review.",
+          "how_to_verify": "Re-scan and verify modern primitives are used."
+        },
+        "javascript": {
+          "vulnerable_example": "crypto.createHash(\"sha1\").update(data).digest(\"hex\");",
+          "secure_example": "crypto.createHash(\"sha256\").update(data).digest(\"hex\");",
+          "why_safe": "Replaces broken algorithm with SHA-256.",
+          "common_mistakes": "Using ECB mode or weak ciphers.",
+          "how_to_verify": "Re-scan and confirm CWE-327 is cleared."
+        }
+      }
+    },
+    "CWE-330": {
+      "title": "Insecure Randomness in Security Context",
+      "attack_type": "Insecure Randomness",
+      "beginner_explanation": "A predictable math random generator is used to create a security token, secret, OTP, or session value. Attackers may be able to guess it.",
+      "why_it_exists": "A non-cryptographic PRNG is used inside a security-sensitive variable or function (token, secret, key, nonce, session, password, OTP, CSRF).",
+      "how_to_abuse": "An attacker observes or predicts PRNG outputs to forge reset tokens, session IDs, or one-time codes.",
+      "possible_damage": "Account takeover, predictable session tokens, or forged CSRF/reset links.",
+      "how_to_prevent": "Replace non-cryptographic random generators with the platform's CSPRNG for any security-sensitive value.",
+      "secure_coding_approach": "Reserve predictable PRNGs strictly for non-security tasks like UI shuffles or sampling; use OS-backed CSPRNGs for tokens and keys.",
+      "code_examples": {
+        "python": "import secrets\ntoken = secrets.token_urlsafe(32)",
+        "javascript": "const token = crypto.randomBytes(32).toString(\"hex\");",
+        "php": "$token = bin2hex(random_bytes(32));",
+        "java": "byte[] bytes = new byte[32];\nnew SecureRandom().nextBytes(bytes);",
+        "go": "b := make([]byte, 32)\n_, err := crand.Read(b)"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "token = str(random.randint(100000, 999999))",
+          "secure_example": "import secrets\ntoken = secrets.token_urlsafe(32)",
+          "why_safe": "secrets draws from the OS cryptographic entropy source.",
+          "common_mistakes": "Seeding the standard random module with time() for tokens.",
+          "how_to_verify": "Re-scan and confirm CWE-330 is no longer detected."
+        },
+        "javascript": {
+          "vulnerable_example": "const token = Math.random().toString(36).slice(2);",
+          "secure_example": "const token = crypto.randomBytes(32).toString(\"hex\");",
+          "why_safe": "crypto.randomBytes uses a cryptographically secure PRNG (CSPRNG).",
+          "common_mistakes": "Concatenating multiple Math.random() calls to make tokens look longer.",
+          "how_to_verify": "Re-scan and verify crypto.randomBytes or crypto.randomUUID is used."
+        },
+        "php": {
+          "vulnerable_example": "$token = md5(rand());",
+          "secure_example": "$token = bin2hex(random_bytes(32));",
+          "why_safe": "random_bytes uses the OS CSPRNG.",
+          "common_mistakes": "Hashing rand()/mt_rand() outputs does not add entropy.",
+          "how_to_verify": "Re-scan and verify random_bytes or random_int is used."
+        }
+      }
+    },
+    "CWE-295": {
+      "title": "TLS Certificate Verification Disabled",
+      "attack_type": "TLS Verification Disabled",
+      "beginner_explanation": "Your app skips checking HTTPS certificates, letting anyone on the network secretly read or edit its traffic.",
+      "why_it_exists": "An outbound HTTPS client explicitly disables TLS certificate validation.",
+      "how_to_abuse": "An adversary-in-the-middle presents a fake self-signed certificate and intercepts API keys, tokens, or payloads.",
+      "possible_damage": "Credential theft, session hijacking, and tampered API responses.",
+      "how_to_prevent": "Keep TLS certificate verification enabled. For private CAs, configure the CA bundle explicitly instead of disabling checks.",
+      "secure_coding_approach": "Never ship disabled TLS verification flags in any environment.",
+      "code_examples": {
+        "python": "response = requests.get(url, timeout=10)",
+        "javascript": "const agent = new https.Agent({ rejectUnauthorized: true });",
+        "go": "cfg := &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: false}"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "requests.get(url, verify=False)",
+          "secure_example": "requests.get(url, timeout=10)",
+          "why_safe": "Default requests behavior verifies server certificate chains and hostnames.",
+          "common_mistakes": "Setting verify=False to bypass expired or internal certs instead of passing a CA bundle path.",
+          "how_to_verify": "Re-scan and confirm verify=False is gone."
+        },
+        "javascript": {
+          "vulnerable_example": "new https.Agent({ rejectUnauthorized: false });",
+          "secure_example": "new https.Agent({ rejectUnauthorized: true });",
+          "why_safe": "Enforces HTTPS certificate chain validation.",
+          "common_mistakes": "Setting NODE_TLS_REJECT_UNAUTHORIZED=0 globally.",
+          "how_to_verify": "Re-scan and confirm rejectUnauthorized is true."
+        },
+        "go": {
+          "vulnerable_example": "&tls.Config{InsecureSkipVerify: true}",
+          "secure_example": "&tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: false}",
+          "why_safe": "Validates peer TLS certificates against system/configured roots.",
+          "common_mistakes": "Disabling verification permanently during debugging.",
+          "how_to_verify": "Re-scan and confirm InsecureSkipVerify is false."
+        }
+      }
+    },
+    "CWE-347": {
+      "title": "JWT Signature Verification Disabled",
+      "attack_type": "Authentication Weakness",
+      "beginner_explanation": "Your app accepts login tokens without checking their digital signature, so anyone can edit a token and pretend to be admin.",
+      "why_it_exists": "A JWT decode call explicitly disables signature verification.",
+      "how_to_abuse": "An attacker modifies claims (e.g. role='admin') and reuses the unsigned token.",
+      "possible_damage": "Complete authentication bypass and privilege escalation.",
+      "how_to_prevent": "Always verify JWT signatures using a strong secret or public key and an explicit algorithm allowlist.",
+      "secure_coding_approach": "Enforce signature verification plus exp, iss, and aud claim validation.",
+      "code_examples": {
+        "python": "payload = jwt.decode(token, SECRET_KEY, algorithms=[\"HS256\"])",
+        "javascript": "const payload = jwt.verify(token, SECRET_KEY, { algorithms: [\"HS256\"] });"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "jwt.decode(token, options={\"verify_signature\": False})",
+          "secure_example": "payload = jwt.decode(token, SECRET_KEY, algorithms=[\"HS256\"])",
+          "why_safe": "Verifies cryptographic HMAC signature and restricts allowed algorithms.",
+          "common_mistakes": "Accepting the token's 'alg' header dynamically without an allowlist.",
+          "how_to_verify": "Re-scan and confirm a tampered token raises an exception."
+        },
+        "javascript": {
+          "vulnerable_example": "const payload = jwt.decode(token);",
+          "secure_example": "const payload = jwt.verify(token, SECRET_KEY, { algorithms: [\"HS256\"] });",
+          "why_safe": "jwt.verify checks signature integrity and expiration claims.",
+          "common_mistakes": "Using jwt.decode() (parse-only) for authentication decisions.",
+          "how_to_verify": "Re-scan and verify jwt.verify() is used with an explicit algorithms list."
+        }
+      }
+    },
+    "CWE-611": {
+      "title": "XML External Entity (XXE)",
+      "attack_type": "XXE",
+      "beginner_explanation": "The XML parser allows special references that can trick your server into reading local files or freezing up.",
+      "why_it_exists": "Standard XML parsers may process DTDs or external entities on untrusted input.",
+      "how_to_abuse": "An attacker submits XML with an external entity pointing to /etc/passwd or nested entity bombs.",
+      "possible_damage": "Local file disclosure, SSRF, or denial of service.",
+      "how_to_prevent": "Disable DTD processing and external entity resolution in your XML parser, or switch to JSON.",
+      "secure_coding_approach": "Prefer JSON; otherwise parse XML strictly with hardened parsers.",
+      "code_examples": {
+        "python": "import defusedxml.ElementTree as ET\nroot = ET.fromstring(xml_data)"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "import xml.etree.ElementTree as ET\nroot = ET.fromstring(xml_data)",
+          "secure_example": "import defusedxml.ElementTree as ET\nroot = ET.fromstring(xml_data)",
+          "why_safe": "defusedxml blocks entity expansion and external entity loading by default.",
+          "common_mistakes": "Parsing untrusted uploads with stdlib xml.etree or lxml default settings.",
+          "how_to_verify": "Re-scan and confirm defusedxml is used."
+        }
+      }
+    },
+    "CWE-601": {
+      "title": "Open Redirect",
+      "attack_type": "Open Redirect",
+      "beginner_explanation": "Your app redirects users to any URL given in the link, which scammers can abuse for phishing attacks.",
+      "why_it_exists": "A redirect target is taken directly from request input without validating it stays on your site or an allowlisted domain.",
+      "how_to_abuse": "Attackers send a link to your trusted domain with a redirect parameter pointing to a fake phishing page.",
+      "possible_damage": "Phishing campaigns and OAuth token leakage.",
+      "how_to_prevent": "Allow only relative paths starting with a single '/' (rejecting '//', backslashes, and external schemes) or match against an explicit host allowlist.",
+      "secure_coding_approach": "Map redirect targets by safe internal route names instead of arbitrary URLs.",
+      "code_examples": {
+        "python": "p = urlparse(next_url)\nif not p.scheme and not p.netloc and next_url.startswith(\"/\") and not next_url.startswith(\"//\") and \"\\\\\" not in next_url:\n    return redirect(next_url)\nreturn redirect(\"/\")",
+        "javascript": "if (typeof next === \"string\" && next.startsWith(\"/\") && !next.startsWith(\"//\") && !next.includes(\"\\\\\")) {\n  return res.redirect(next);\n}\nreturn res.redirect(\"/\");",
+        "php": "if (str_starts_with($next, '/') && !str_starts_with($next, '//') && !str_contains($next, '\\\\')) {\n    header('Location: ' . $next);\n    exit;\n}",
+        "go": "if strings.HasPrefix(next, \"/\") && !strings.HasPrefix(next, \"//\") && !strings.Contains(next, \"\\\\\") {\n    http.Redirect(w, r, next, http.StatusFound)\n    return\n}"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "return redirect(request.args.get(\"next\"))",
+          "secure_example": "from urllib.parse import urlparse\np = urlparse(next_url)\nif not p.scheme and not p.netloc and next_url.startswith(\"/\") and not next_url.startswith(\"//\") and \"\\\\\" not in next_url:\n    return redirect(next_url)\nreturn redirect(\"/\")",
+          "why_safe": "Rejects external hosts, protocol-relative '//', and backslash tricks.",
+          "common_mistakes": "Checking only startswith('/') without rejecting '//evil.com'.",
+          "how_to_verify": "Re-scan and confirm redirect guard suppresses CWE-601; test '//evil.com' redirects to '/'."
+        },
+        "javascript": {
+          "vulnerable_example": "res.redirect(req.query.next);",
+          "secure_example": "const next = String(req.query.next || \"/\");\nif (!next.startsWith(\"/\") || next.startsWith(\"//\") || next.includes(\"\\\\\")) {\n  return res.redirect(\"/\");\n}\nreturn res.redirect(next);",
+          "why_safe": "Allows only single-slash relative paths on the same origin.",
+          "common_mistakes": "Redirecting directly to req.query.next without checking for '//' or scheme.",
+          "how_to_verify": "Re-scan and test external redirect URLs fall back to '/'."
+        },
+        "php": {
+          "vulnerable_example": "header('Location: ' . $_GET['next']);",
+          "secure_example": "$next = $_GET['next'] ?? '/';\nif (str_starts_with($next, '/') && !str_starts_with($next, '//') && !str_contains($next, '\\\\')) {\n    header('Location: ' . $next);\n    exit;\n}\nheader('Location: /');",
+          "why_safe": "Restricts redirects to relative paths.",
+          "common_mistakes": "Omitting exit; after sending Location header.",
+          "how_to_verify": "Re-scan and verify relative-path check is present."
+        },
+        "go": {
+          "vulnerable_example": "http.Redirect(w, r, r.URL.Query().Get(\"next\"), http.StatusFound)",
+          "secure_example": "if strings.HasPrefix(next, \"/\") && !strings.HasPrefix(next, \"//\") && !strings.Contains(next, \"\\\\\") {\n    http.Redirect(w, r, next, http.StatusFound)\n    return\n}\nhttp.Redirect(w, r, \"/\", http.StatusFound)",
+          "why_safe": "Rejects external URLs and protocol-relative redirects.",
+          "common_mistakes": "Checking only url.Parse without rejecting non-empty Host/Scheme.",
+          "how_to_verify": "Re-scan and verify redirect guard is recognized."
+        }
+      }
+    },
+    "CWE-352": {
+      "title": "Cross-Site Request Forgery (CSRF)",
+      "attack_type": "CSRF",
+      "beginner_explanation": "Another website might trick a signed-in user's browser into submitting actions on your app without permission.",
+      "why_it_exists": "State-changing endpoints authenticated by cookies lack CSRF tokens or SameSite/Origin protection.",
+      "how_to_abuse": "A victim visits a malicious page that silently posts a form using the victim's active cookie.",
+      "possible_damage": "Unauthorized account updates or privileged actions performed as the victim.",
+      "how_to_prevent": "Use SameSite=Lax or Strict cookies, validate Origin headers, and enforce anti-CSRF tokens on cookie-authenticated routes.",
+      "secure_coding_approach": "Prefer Authorization bearer headers for APIs and enable CSRF middleware for cookie sessions.",
+      "code_examples": {
+        "javascript": "res.cookie(\"session\", token, { httpOnly: true, sameSite: \"lax\", secure: true });"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "javascript": {
+          "vulnerable_example": "res.cookie(\"session\", token, { httpOnly: true });",
+          "secure_example": "res.cookie(\"session\", token, { httpOnly: true, sameSite: \"lax\", secure: true });",
+          "why_safe": "SameSite=Lax prevents cross-site POST requests from attaching session cookies.",
+          "common_mistakes": "Setting sameSite: 'none' without CSRF tokens.",
+          "how_to_verify": "Re-scan and verify cookie attributes and CSRF middleware."
+        }
+      }
+    },
+    "CWE-942": {
+      "title": "Permissive CORS Configuration",
+      "attack_type": "Permissive CORS",
+      "beginner_explanation": "Your API tells browsers that any website is allowed to read its responses.",
+      "why_it_exists": "CORS is configured with wildcard '*' or reflects arbitrary Origin headers.",
+      "how_to_abuse": "A malicious website reads sensitive API responses from a victim's browser.",
+      "possible_damage": "Cross-origin data exposure and expanded attack surface.",
+      "how_to_prevent": "Explicitly allowlist trusted origins instead of using '*'.",
+      "secure_coding_approach": "Load allowed origins from configuration and restrict local dev to localhost.",
+      "code_examples": {
+        "javascript": "app.use(cors({ origin: [\"http://localhost:5173\"], credentials: true }));"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "javascript": {
+          "vulnerable_example": "app.use(cors({ origin: \"*\", credentials: true }));",
+          "secure_example": "app.use(cors({ origin: [\"http://localhost:5173\"], credentials: true }));",
+          "why_safe": "Only explicitly allowlisted origins receive Access-Control-Allow-Origin headers.",
+          "common_mistakes": "Reflecting req.headers.origin verbatim when credentials are enabled.",
+          "how_to_verify": "Re-scan and verify CORS origin allowlist."
+        }
+      }
+    },
+    "CWE-400": {
+      "title": "Missing Request Timeout",
+      "attack_type": "Missing HTTP Request Timeout",
+      "beginner_explanation": "An outbound web call has no time limit, so a slow or frozen server can tie up your app indefinitely.",
+      "why_it_exists": "An outbound HTTP call omits an explicit timeout parameter.",
+      "how_to_abuse": "An attacker directs requests to a slow endpoint (tarpit), exhausting worker threads or connections.",
+      "possible_damage": "Degraded availability or denial of service under load.",
+      "how_to_prevent": "Always pass an explicit timeout value on outbound HTTP calls.",
+      "secure_coding_approach": "Configure default connect/read timeouts on shared HTTP client sessions.",
+      "code_examples": {
+        "python": "requests.get(url, timeout=(3, 10))",
+        "javascript": "fetch(url, { signal: AbortSignal.timeout(5000) });"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "requests.get(url)",
+          "secure_example": "requests.get(url, timeout=(3, 10))",
+          "why_safe": "Bounds both connection setup (3s) and response read (10s).",
+          "common_mistakes": "Passing timeout=None, which disables the timeout.",
+          "how_to_verify": "Re-scan and verify the missing-timeout note is cleared."
+        },
+        "javascript": {
+          "vulnerable_example": "await fetch(url);",
+          "secure_example": "await fetch(url, { signal: AbortSignal.timeout(5000) });",
+          "why_safe": "Aborts hung outbound connections after 5 seconds.",
+          "common_mistakes": "Creating an AbortController without clearing or timing out.",
+          "how_to_verify": "Re-scan and verify timeout signal is set."
+        }
+      }
+    },
+    "CWE-367": {
+      "title": "TOCTOU File Race Condition (Narrow Pattern)",
+      "attack_type": "Race Condition (TOCTOU)",
+      "beginner_explanation": "Checking if a file exists before opening it leaves a tiny gap where the file could be swapped out.",
+      "why_it_exists": "Check-then-act file handling is not atomic.",
+      "how_to_abuse": "On shared directories, a local attacker swaps the target path for a symlink between the check and open.",
+      "possible_damage": "Unauthorized file read or overwrite under the app's permissions.",
+      "how_to_prevent": "Open files atomically using exclusive-create mode and handle errors directly.",
+      "secure_coding_approach": "Perform manual concurrency review for general race conditions; static checks only catch narrow file TOCTOU patterns.",
+      "code_examples": {
+        "python": "try:\n    with open(path, \"x\") as fh:\n        fh.write(data)\nexcept FileExistsError:\n    pass"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "if not os.path.exists(path):\n    with open(path, \"w\") as fh:\n        fh.write(data)",
+          "secure_example": "try:\n    with open(path, \"x\") as fh:\n        fh.write(data)\nexcept FileExistsError:\n    pass",
+          "why_safe": "Exclusive 'x' mode performs check-and-create atomically in the OS kernel.",
+          "common_mistakes": "Checking os.path.exists() immediately before opening for write.",
+          "how_to_verify": "Re-scan and review file handling manually."
+        }
+      }
+    },
+    "CWE-1333": {
+      "title": "Regular Expression DoS (ReDoS)",
+      "attack_type": "ReDoS Risk",
+      "beginner_explanation": "A complex regex with nested loops can freeze the CPU when given a tricky input string.",
+      "why_it_exists": "Nested quantifiers in regex patterns trigger exponential backtracking on non-matching strings.",
+      "how_to_abuse": "An attacker submits a short crafted string that stalls the server thread.",
+      "possible_damage": "High CPU usage and temporary denial of service.",
+      "how_to_prevent": "Simplify nested quantifiers, bound input lengths before matching, or use a linear-time regex library.",
+      "secure_coding_approach": "Validate string length first and test regexes against adversarial inputs.",
+      "code_examples": {
+        "python": "if len(user_input) > 256:\n    raise ValueError(\"Input too long\")",
+        "javascript": "if (userInput.length > 256) throw new Error(\"Input too long\");"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "re.match(r\"^(a+)+$\", user_input)",
+          "secure_example": "if len(user_input) > 256:\n    raise ValueError(\"Input too long\")\nre.match(r\"^a+$\", user_input)",
+          "why_safe": "Removes nested quantifier backtracking and bounds input size.",
+          "common_mistakes": "Using nested quantifiers like (a+)+ or (.*a){x} on untrusted input.",
+          "how_to_verify": "Re-scan and test with a long non-matching string."
+        },
+        "javascript": {
+          "vulnerable_example": "/^(a+)+$/.test(userInput);",
+          "secure_example": "if (userInput.length > 256) throw new Error(\"Input too long\");\n/^a+$/.test(userInput);",
+          "why_safe": "Removes exponential backtracking and caps input length.",
+          "common_mistakes": "Running complex dynamic RegExp from user input.",
+          "how_to_verify": "Re-scan and test long non-matching strings."
+        }
+      }
+    },
+    "CWE-98": {
+      "title": "PHP File Inclusion (LFI/RFI)",
+      "attack_type": "File Inclusion",
+      "beginner_explanation": "Your PHP app passes user text directly into include/require, letting attackers load unexpected files or execute attacker code.",
+      "why_it_exists": "Untrusted input reaches include, include_once, require, or require_once without a constant allowlist or basename restriction.",
+      "how_to_abuse": "An attacker supplies traversal paths or stream wrappers to read private files or execute PHP code.",
+      "possible_damage": "Remote Code Execution, local secret disclosure, and full application compromise.",
+      "how_to_prevent": "Map user-selected pages through an explicit constant allowlist array, or restrict filenames with basename() inside a fixed directory with allow_url_include disabled.",
+      "secure_coding_approach": "Prefer explicit route-to-file mapping arrays instead of concatenating request values into include/require paths.",
+      "code_examples": {
+        "php": "$allowed = ['home', 'about'];\n$page = $_GET['page'] ?? 'home';\nif (!in_array($page, $allowed, true)) { http_response_code(400); exit; }\ninclude __DIR__ . '/pages/' . $page . '.php';"
+      },
+      "by_language": {
+        "php": {
+          "vulnerable_example": "include $_GET['page'] . '.php';",
+          "secure_example": "$allowed = ['home', 'about'];\n$page = $_GET['page'] ?? 'home';\nif (!in_array($page, $allowed, true)) { http_response_code(400); exit; }\ninclude __DIR__ . '/pages/' . $page . '.php';",
+          "why_safe": "Strict in_array allowlist ensures only pre-approved static template names can ever be included.",
+          "common_mistakes": "Using include with raw request parameters or forgetting the strict true third argument to in_array().",
+          "how_to_verify": "Re-scan and confirm CWE-98 is no longer detected; test '../index' returns HTTP 400."
+        }
+      }
+    },
+    "CWE-617": {
+      "title": "Assert Used in Non-Test Code",
+      "attack_type": "Hardening Note",
+      "beginner_explanation": "Python assert statements are stripped out when Python runs in optimized mode (-O), so they must not enforce security or input checks.",
+      "why_it_exists": "An assert statement appears in application code outside test directories.",
+      "how_to_abuse": "If Python is launched with -O, any authorization or validation performed only by assert silently disappears.",
+      "possible_damage": "Bypassed runtime checks when running with Python optimization flags.",
+      "how_to_prevent": "Replace security-relevant assert statements with explicit if checks that raise an exception (e.g., ValueError or PermissionError).",
+      "secure_coding_approach": "Reserve assert strictly for unit tests and internal debug invariants.",
+      "code_examples": {
+        "python": "if not is_valid:\n    raise ValueError(\"Invalid input\")"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "assert user.is_admin",
+          "secure_example": "if not user.is_admin:\n    raise PermissionError(\"Admin access required\")",
+          "why_safe": "Explicit conditional checks execute in all Python modes including python -O.",
+          "common_mistakes": "Using assert for request validation, authorization, or invariants in production handlers.",
+          "how_to_verify": "Re-scan and verify assert-used hardening note is gone."
+        }
+      }
+    },
+    "CWE-1395": {
+      "title": "Vulnerable Third-Party Dependency",
+      "attack_type": "Vulnerable Component",
+      "beginner_explanation": "A package your project relies on has a known security bug reported in public advisory databases (OSV/NVD).",
+      "why_it_exists": "The installed version matches an affected version range in OSV/NVD. (Note: reachability of the vulnerable code path is not assessed.)",
+      "how_to_abuse": "Attackers reuse publicly disclosed exploits if the vulnerable feature is reachable in your app.",
+      "possible_damage": "Impact varies by advisory \u2014 inspect the reported CVSS score, vector, and official advisory summary.",
+      "how_to_prevent": "Upgrade the package to the reported fixed version that resolves all listed advisories and re-scan after updating your lockfile.",
+      "secure_coding_approach": "Keep dependency lockfiles pinned and audit advisories regularly.",
+      "code_examples": {
+        "python": "# Update requirements.txt / lockfile to the reported fixed version",
+        "javascript": "// Update package.json and lockfile to the reported fixed version"
+      },
+      "by_driver": {
+        "sqlite": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\", (user_id,))",
+        "psycopg2": "cursor.execute(\"SELECT id, name FROM users WHERE id = %s\", (user_id,))",
+        "sqlalchemy": "session.execute(text(\"SELECT id, name FROM users WHERE id = :id\"), {\"id\": user_id})",
+        "pg": "await client.query(\"SELECT id, name FROM users WHERE id = $1\", [req.query.id]);",
+        "mysql2": "await pool.execute(\"SELECT id, name FROM users WHERE id = ?\", [req.query.id]);"
+      },
+      "by_language": {
+        "python": {
+          "vulnerable_example": "pkg==1.0.0",
+          "secure_example": "pkg>=1.0.1  # Pin exact patched version in lockfile",
+          "why_safe": "Moves installed version outside all affected OSV advisory ranges.",
+          "common_mistakes": "Upgrading to a minimum fix for only one advisory when multiple apply.",
+          "how_to_verify": "Update the pinned version, regenerate lockfile, and re-scan."
+        },
+        "javascript": {
+          "vulnerable_example": "\"pkg\": \"1.0.0\"",
+          "secure_example": "\"pkg\": \"1.0.1\"",
+          "why_safe": "Moves installed version outside all affected OSV advisory ranges.",
+          "common_mistakes": "Forgetting to update package-lock.json after editing package.json.",
+          "how_to_verify": "Run lockfile update and re-scan."
+        }
+      }
+    }
+  }
+}

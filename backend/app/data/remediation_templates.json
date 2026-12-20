@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "templates": [
+    {
+      "template_id": "py-yaml-safe-load",
+      "cwe_ids": ["CWE-502"],
+      "rule_match": ["yaml.load", "deserialization.pickle-yaml", "bandit.B506"],
+      "language": "python",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Replaces unsafe yaml.load() (which can construct arbitrary Python objects) with yaml.safe_load(), which parses only standard YAML data types.",
+      "guidance_snippet": "data = yaml.safe_load(raw_text)"
+    },
+    {
+      "template_id": "py-remove-verify-false",
+      "cwe_ids": ["CWE-295"],
+      "rule_match": ["tls-verify-false", "bandit.B501"],
+      "language": "python",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Removes verify=False so HTTPS certificate verification remains enabled and protects traffic against adversary-in-the-middle attacks.",
+      "guidance_snippet": "response = requests.get(url, timeout=10)  # TLS verification enabled by default"
+    },
+    {
+      "template_id": "py-flask-debug-false",
+      "cwe_ids": ["CWE-489", "CWE-1327"],
+      "rule_match": ["flask-debug", "bandit.B201", "bandit.B104"],
+      "language": "python",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Sets debug=False and avoids exposing the Werkzeug interactive debugger on 0.0.0.0. Use a production WSGI server (e.g. Gunicorn or uWSGI) in production.",
+      "guidance_snippet": "app.run(host=\"127.0.0.1\", port=5000, debug=False)  # Use gunicorn in production"
+    },
+    {
+      "template_id": "py-weak-hash-sha256",
+      "cwe_ids": ["CWE-328"],
+      "rule_match": ["weak-crypto.md5-sha1", "bandit.B303", "bandit.B324"],
+      "language": "python",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Replaces broken MD5/SHA-1 hash constructors with SHA-256 for integrity checks. If used for passwords, switch manually to Argon2id or bcrypt instead.",
+      "guidance_snippet": "digest = hashlib.sha256(data).hexdigest()"
+    },
+    {
+      "template_id": "py-subprocess-shell-false",
+      "cwe_ids": ["CWE-78"],
+      "rule_match": ["command-injection.shell-true", "bandit.B602", "bandit.B603"],
+      "language": "python",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Converts shell=True calls with a static/list command safely to shell=False using an argument list. Manual review is still required when dynamic strings are passed.",
+      "guidance_snippet": "subprocess.run([\"cmd\", \"arg1\", arg2], shell=False, check=True)"
+    },
+    {
+      "template_id": "py-sqli-parameterized",
+      "cwe_ids": ["CWE-89"],
+      "rule_match": ["sqli"],
+      "language": "python",
+      "strategy": "template_guidance",
+      "manual_fix_required": true,
+      "explanation": "SQL query construction cannot be safely auto-rewritten without knowing your database driver and schema. Rewrite the query using bound parameters.",
+      "guidance_snippet": "cursor.execute(\"SELECT id, name FROM users WHERE email = ?\", (user_email,))"
+    },
+    {
+      "template_id": "js-tls-reject-unauthorized",
+      "cwe_ids": ["CWE-295"],
+      "rule_match": ["tls-reject-unauthorized"],
+      "language": "javascript",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Sets rejectUnauthorized to true so Node.js validates server TLS certificates.",
+      "guidance_snippet": "{ rejectUnauthorized: true }"
+    },
+    {
+      "template_id": "js-weak-hash-sha256",
+      "cwe_ids": ["CWE-328"],
+      "rule_match": ["weak-crypto.md5-sha1"],
+      "language": "javascript",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Replaces weak md5/sha1 digest calls with sha256. Use scrypt/argon2/bcrypt for password hashing.",
+      "guidance_snippet": "crypto.createHash(\"sha256\").update(data).digest(\"hex\")"
+    },
+    {
+      "template_id": "js-xss-textcontent",
+      "cwe_ids": ["CWE-79"],
+      "rule_match": ["xss.innerhtml"],
+      "language": "javascript",
+      "strategy": "template_guidance",
+      "manual_fix_required": true,
+      "explanation": "Replacing innerHTML with textContent prevents HTML injection; if intentional markup is required, sanitize with a vetted allowlist sanitizer first.",
+      "guidance_snippet": "element.textContent = untrustedValue;"
+    },
+    {
+      "template_id": "go-tls-skip-verify-false",
+      "cwe_ids": ["CWE-295"],
+      "rule_match": ["tls-skip-verify"],
+      "language": "go",
+      "strategy": "deterministic_transform",
+      "manual_fix_required": false,
+      "explanation": "Changes InsecureSkipVerify: true to false so Go's TLS client validates server certificates.",
+      "guidance_snippet": "&tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: false}"
+    },
+    {
+      "template_id": "secret-move-to-env",
+      "cwe_ids": ["CWE-798"],
+      "rule_match": ["gitleaks", "hardcoded-secret"],
+      "language": "generic",
+      "strategy": "template_guidance",
+      "manual_fix_required": true,
+      "explanation": "Hardcoded secrets must be removed from source control, replaced with environment variables or a secret manager, and rotated immediately at the issuing provider.",
+      "guidance_snippet": "import os\nAPI_KEY = os.environ[\"API_KEY\"]  # Rotate the previously committed key!"
+    },
+    {
+      "template_id": "generic-manual-review",
+      "cwe_ids": [],
+      "rule_match": [],
+      "language": "generic",
+      "strategy": "manual_required",
+      "manual_fix_required": true,
+      "explanation": "No safe deterministic auto-transformation exists for this finding. Review the evidence and apply the recommended secure coding approach manually.",
+      "guidance_snippet": "// Manual remediation required — review finding details and verify after updating."
+    }
+  ]
+}

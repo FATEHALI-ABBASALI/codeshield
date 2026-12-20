@@ -1,0 +1,9 @@
+{
+  "name": "go_app",
+  "expected": [
+    {"cwe": "CWE-89", "severity": "high", "line": 13},
+    {"cwe": "CWE-918", "severity": "high", "line": 15},
+    {"cwe": "CWE-78", "severity": "critical", "line": 17},
+    {"cwe": "CWE-295", "severity": "medium", "line": 18}
+  ]
+}

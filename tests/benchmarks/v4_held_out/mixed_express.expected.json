@@ -1,0 +1,13 @@
+{
+  "name": "v4_held_out_mixed_express",
+  "split": "held_out",
+  "expected": [
+    {"cwe": "CWE-798", "severity_max": "high", "line": 7, "label": "camelCase secret"},
+    {"cwe": "CWE-798", "severity_max": "high", "line": 8, "label": "object password property"},
+    {"cwe": "CWE-94", "severity_max": "critical", "line": 12, "label": "tainted eval"},
+    {"cwe": "CWE-502", "severity_max": "critical", "line": 18, "label": "node-serialize unserialize"},
+    {"cwe": "CWE-601", "severity_max": "medium", "line": 23, "label": "open redirect"},
+    {"cwe": "CWE-330", "severity_max": "medium", "line": 27, "label": "insecure Math.random token"}
+  ],
+  "safe_line_ranges": [[30, 50]]
+}

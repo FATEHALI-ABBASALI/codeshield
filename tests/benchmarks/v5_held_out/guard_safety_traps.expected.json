@@ -1,0 +1,12 @@
+{
+  "description": "v5 held-out guard safety traps: 6 weak/broken guards must remain reported; 1 strong helper must be suppressed.",
+  "expected": [
+    {"class": "ssrf", "cwe": "CWE-918", "line": 29},
+    {"class": "ssrf", "cwe": "CWE-918", "line": 40},
+    {"class": "ssrf", "cwe": "CWE-918", "line": 46},
+    {"class": "ssrf", "cwe": "CWE-918", "line": 59},
+    {"class": "ssrf", "cwe": "CWE-918", "line": 67},
+    {"class": "open_redirect", "cwe": "CWE-601", "line": 75}
+  ],
+  "must_suppress_lines": [83]
+}

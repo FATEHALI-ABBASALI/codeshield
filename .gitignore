@@ -1,0 +1,60 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Rust / Tauri
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# Runtime data & local backups
+/data/
+/uploads/
+/scanner_inbox/
+/scanner_outbox/
+/reports/
+/backups/
+.codeshield-backups/
+/scan_outputs/
+/results/
+*.db
+*.sqlite
+*.sqlite3
+
+# Blind tests & answer keys
+blind_tests/
+ANSWER_KEY*
+test[1-6]_*/
+test[1-6]_*.zip
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

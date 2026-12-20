@@ -1,0 +1,215 @@
+# ==============================================================================
+# CodeShield local-only docker-compose stack
+# - Zero Docker socket mounts anywhere
+# - Scanner runs on an internal-only network (no internet, no DB/Redis/API)
+# - Only localhost (127.0.0.1) ports exposed for web UI and API
+# ==============================================================================
+
+services:
+  db:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-codeshield}
+      POSTGRES_USER: ${POSTGRES_USER:-codeshield}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codeshield} -d ${POSTGRES_DB:-codeshield}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - api_uploads:/data/uploads
+      - reports_data:/data/reports
+      - backups_data:/data/backups
+    networks:
+      - backend_net
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "-Q", "scans,intel,maintenance"]
+    volumes:
+      - api_uploads:/data/uploads
+      - reports_data:/data/reports
+      - backups_data:/data/backups
+      - scanner_inbox:/data/scanner_inbox
+      - scanner_outbox:/data/scanner_outbox:ro
+    networks:
+      - backend_net
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.tasks.celery_app:celery_app inspect ping --timeout 5 | grep -q pong"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  beat:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "beat", "--loglevel=INFO"]
+    networks:
+      - backend_net
+    depends_on:
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Isolated deterministic static-analysis scanner:
+  # - NO internet, NO access to DB/Redis/API (scanner_net is internal: true)
+  # - NO Docker socket
+  # - NO published ports
+  # - Non-root user, read-only rootfs, size-limited noexec tmpfs, cap_drop ALL
+  scanner:
+    build:
+      context: .
+      dockerfile: docker/scanner.Dockerfile
+    restart: unless-stopped
+    environment:
+      SCANNER_INBOX_DIR: /inbox
+      SCANNER_OUTBOX_DIR: /outbox
+      SCANNER_WORK_DIR: /work
+      SCANNER_POLL_INTERVAL: "1.0"
+      SCAN_TIMEOUT_SECONDS: ${SCAN_TIMEOUT_SECONDS:-300}
+      MAX_ARCHIVE_ENTRIES: ${MAX_ARCHIVE_ENTRIES:-10000}
+      MAX_ARCHIVE_UNCOMPRESSED_MB: ${MAX_ARCHIVE_UNCOMPRESSED_MB:-200}
+      MAX_SINGLE_FILE_MB: ${MAX_SINGLE_FILE_MB:-10}
+      MAX_COMPRESSION_RATIO: ${MAX_COMPRESSION_RATIO:-100}
+      MAX_ARCHIVE_DEPTH: ${MAX_ARCHIVE_DEPTH:-15}
+      OUTBOX_TTL_SECONDS: "3600"
+      GUARD_SUPPRESSION: ${GUARD_SUPPRESSION:-strict}
+      HOME: /tmp/scanner_home
+      SEMGREP_SEND_METRICS: "off"
+      SEMGREP_ENABLE_VERSION_CHECK: "0"
+    volumes:
+      - scanner_inbox:/inbox:ro
+      - scanner_outbox:/outbox
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=512m,mode=1777
+      - /work:rw,noexec,nosuid,nodev,size=512m,uid=10001,gid=10001,mode=0700
+    read_only: true
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    cpus: 2.0
+    mem_limit: 2048m
+    networks:
+      - scanner_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, time; p='/tmp/scanner_heartbeat'; s='/tmp/scanner_selfcheck_ok'; assert os.path.exists(s) and os.path.exists(p) and time.time()-os.path.getmtime(p) < 30"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:${APP_PORT:-8000}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+      - /var/cache/nginx:rw,nosuid,nodev,size=64m
+      - /var/run:rw,nosuid,nodev,size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - frontend_net
+
+networks:
+  frontend_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+  # Completely isolated network: no internet, no route to DB/Redis/API
+  scanner_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  api_uploads:
+  scanner_inbox:
+  scanner_outbox:
+  reports_data:
+  backups_data:

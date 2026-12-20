@@ -1,0 +1,5 @@
+# Reviewed synthetic test-fixture entries only (not real secrets).
+# Approved by owner on 2026-12-20.
+backend/tests/test_accuracy_and_invariants.py:codeshield-generic-api-key-assignment:133
+scanner/tests/test_scanner.py:codeshield-aws-access-key-id:89
+tests/benchmarks/v4_js_dev/app.js:codeshield-generic-api-key-assignment:8

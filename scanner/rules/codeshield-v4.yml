@@ -1,0 +1,237 @@
+# CodeShield v4.0.0 coverage-gap rules (100% offline, deterministic, zero AI)
+# Covers: JS/TS & multi-language hardcoded secrets, unsafe deserialization (node-serialize,
+# js-yaml, dill, jsonpickle), open redirect, security-context insecure randomness, and
+# tainted dynamic code execution (eval/new Function/vm.runIn*/setTimeout/compile/assert).
+
+rules:
+  # ==================== JAVASCRIPT / TYPESCRIPT ====================
+  - id: codeshield.taint.js.eval-rce
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted input flows into eval()/new Function()/vm.runIn*, enabling Remote Code Execution.
+    metadata:
+      cwe: ["CWE-94"]
+      impact_class: "rce_code"
+      attack_type: "Dynamic Code Execution"
+      confidence: "confirmed"
+      rule_pack_version: "4.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+      - pattern: req.headers
+      - pattern: req.cookies
+    pattern-sinks:
+      - pattern: eval($X)
+      - pattern: new Function($X)
+      - pattern: vm.runInNewContext($X, ...)
+      - pattern: vm.runInThisContext($X, ...)
+      - pattern: vm.runInContext($X, ...)
+      - pattern: setTimeout($X, ...)
+      - pattern: setInterval($X, ...)
+
+  - id: codeshield.taint.js.deserialization.node-serialize
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted input flows into unsafe JS deserialization (node-serialize unserialize()), enabling RCE.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "confirmed"
+      rule_pack_version: "4.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+      - pattern: req.headers
+    pattern-sinks:
+      - pattern: $SER.unserialize($X)
+      - pattern: unserialize($X)
+
+  - id: codeshield.taint.js.open-redirect
+    mode: taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Untrusted input flows into res.redirect() (Open Redirect).
+    metadata:
+      cwe: ["CWE-601"]
+      impact_class: "open_redirect"
+      attack_type: "Open Redirect"
+      confidence: "confirmed"
+      rule_pack_version: "4.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+    pattern-sinks:
+      - pattern: res.redirect($URL)
+      - pattern: res.redirect($STATUS, $URL)
+
+  - id: codeshield.js.hardcoded-secret.assignment
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Possible hardcoded secret, password, token, or API key literal in JavaScript/TypeScript.
+    metadata:
+      cwe: ["CWE-798"]
+      impact_class: "hardcoded_secret"
+      attack_type: "Hardcoded Secret"
+      confidence: "likely"
+      is_secret: true
+      rule_pack_version: "4.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: const $VAR = "$VAL"
+          - pattern: let $VAR = "$VAL"
+          - pattern: var $VAR = "$VAL"
+          - pattern: $VAR = "$VAL"
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: "(?i).*(secret|password|passwd|pwd|token|api[_]?key|private[_]?key|jwt|auth).*"
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: "^(?!\\s*$)(?!changeme)(?!change_me)(?!your[-_])(?!example)(?!placeholder)(?!xxxx)(?!<).{8,}$"
+
+  - id: codeshield.js.hardcoded-secret.object-prop
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Possible hardcoded secret or password inside configuration object literal.
+    metadata:
+      cwe: ["CWE-798"]
+      impact_class: "hardcoded_secret"
+      attack_type: "Hardcoded Secret"
+      confidence: "likely"
+      is_secret: true
+      rule_pack_version: "4.0.0"
+    pattern-regex: "(?i)[\"']?[A-Za-z0-9_]*(?:secret|password|passwd|pwd|token|api[_]?key|private[_]?key|jwt|auth)[A-Za-z0-9_]*[\"']?\\s*:\\s*[\"'](?!(?:changeme|change_me|your[-_]|example|placeholder|xxxx|<))[^\"'\\r\\n]{8,}[\"']"
+
+  - id: codeshield.js.insecure-random.security-context
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Math.random() is predictable and unsafe for generating tokens, secrets, OTPs, nonces, or session IDs.
+    metadata:
+      cwe: ["CWE-330"]
+      impact_class: "insecure_randomness"
+      attack_type: "Insecure Randomness"
+      confidence: "likely"
+      rule_pack_version: "4.0.0"
+    patterns:
+      - pattern: |
+          function $FN(...) {
+            ...
+            Math.random()
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $FN
+          regex: "(?i).*(token|secret|session|password|passwd|nonce|key|otp|reset|csrf).*"
+
+  - id: codeshield.js.insecure-random.var-context
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Math.random() used to build a security-sensitive value; use crypto.randomBytes() or crypto.randomUUID().
+    metadata:
+      cwe: ["CWE-330"]
+      impact_class: "insecure_randomness"
+      attack_type: "Insecure Randomness"
+      confidence: "likely"
+      rule_pack_version: "4.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: "const $VAR = Math.random()..."
+          - pattern: "let $VAR = Math.random()..."
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: "(?i).*(token|secret|session|password|nonce|otp|reset|csrf).*"
+
+  # ==================== PYTHON EXTRA COVERAGE ====================
+  - id: codeshield.python.deserialization.dill-jsonpickle
+    languages: [python]
+    severity: ERROR
+    message: Unsafe deserialization using dill or jsonpickle can execute arbitrary code.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "likely"
+      rule_pack_version: "4.0.0"
+    pattern-either:
+      - pattern: dill.loads($X)
+      - pattern: dill.load($X)
+      - pattern: jsonpickle.decode($X)
+
+  - id: codeshield.python.insecure-random.security-context
+    languages: [python]
+    severity: WARNING
+    message: Python's random module is not cryptographically secure; use the secrets module for tokens/passwords/OTPs.
+    metadata:
+      cwe: ["CWE-330"]
+      impact_class: "insecure_randomness"
+      attack_type: "Insecure Randomness"
+      confidence: "likely"
+      rule_pack_version: "4.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              def $FN(...):
+                  ...
+                  random.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $FN
+          regex: "(?i).*(token|secret|session|password|nonce|key|otp|reset|csrf).*"
+
+  # ==================== PHP / JAVA / GO EXTRA COVERAGE ====================
+  - id: codeshield.php.open-redirect
+    mode: taint
+    languages: [php]
+    severity: WARNING
+    message: Untrusted input flows into PHP Location header redirect (Open Redirect).
+    metadata:
+      cwe: ["CWE-601"]
+      impact_class: "open_redirect"
+      attack_type: "Open Redirect"
+      confidence: "confirmed"
+      rule_pack_version: "4.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_REQUEST[...]
+    pattern-sinks:
+      - pattern: 'header("Location: " . $URL)'
+
+  - id: codeshield.php.insecure-random.security-context
+    languages: [php]
+    severity: WARNING
+    message: rand()/mt_rand() is predictable; use random_bytes() or random_int() for security values.
+    metadata:
+      cwe: ["CWE-330"]
+      impact_class: "insecure_randomness"
+      attack_type: "Insecure Randomness"
+      confidence: "likely"
+      rule_pack_version: "4.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: "function $FN(...) { ... rand(...); ... }"
+          - pattern: "function $FN(...) { ... mt_rand(...); ... }"
+      - metavariable-regex:
+          metavariable: $FN
+          regex: "(?i).*(token|secret|session|password|nonce|otp|reset|csrf).*"
+
+  - id: codeshield.go.open-redirect
+    mode: taint
+    languages: [go]
+    severity: WARNING
+    message: Untrusted input flows into http.Redirect() without relative-path or host validation.
+    metadata:
+      cwe: ["CWE-601"]
+      impact_class: "open_redirect"
+      attack_type: "Open Redirect"
+      confidence: "confirmed"
+      rule_pack_version: "4.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+    pattern-sinks:
+      - pattern: http.Redirect($W, $R, $URL, ...)

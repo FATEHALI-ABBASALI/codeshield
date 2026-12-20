@@ -1,0 +1,8 @@
+{
+  "name": "v4_held_out_safe_guards_py",
+  "split": "held_out",
+  "expected": [],
+  "max_severity_allowed": "low",
+  "max_risk_level": "Minimal",
+  "forbid_confirmed": true
+}

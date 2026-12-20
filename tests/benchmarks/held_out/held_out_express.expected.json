@@ -1,0 +1,12 @@
+{
+  "name": "held_out_express",
+  "split": "held_out",
+  "expected": [
+    {"cwe": "CWE-89", "severity_max": "high", "line": 9},
+    {"cwe": "CWE-78", "severity_max": "critical", "line": 13},
+    {"cwe": "CWE-79", "severity_max": "high", "line": 17},
+    {"cwe": "CWE-22", "severity_max": "high", "line": 21},
+    {"cwe": "CWE-918", "severity_max": "high", "line": 25}
+  ],
+  "safe_line_ranges": [[28, 35]]
+}

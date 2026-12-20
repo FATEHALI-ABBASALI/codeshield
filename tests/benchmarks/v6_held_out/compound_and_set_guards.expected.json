@@ -1,0 +1,8 @@
+{
+  "description": "v6 held-out guard shapes: constant-set membership and multi-line compound guard must stay clean; substring & log-only traps must stay reported.",
+  "expected": [
+    {"class": "ssrf", "cwe": "CWE-918", "line": 45},
+    {"class": "ssrf", "cwe": "CWE-918", "line": 55}
+  ],
+  "must_suppress_lines": [22, 38]
+}

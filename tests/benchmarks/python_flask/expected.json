@@ -1,0 +1,18 @@
+{
+  "name": "python_flask_regression",
+  "split": "dev",
+  "expected": [
+    {"cwe": "CWE-798", "severity": "high", "line": 13, "label": "hardcoded secret"},
+    {"cwe": "CWE-89", "severity": "high", "line": 26, "label": "SQL injection"},
+    {"cwe": "CWE-1336", "severity": "critical", "line_range": [33, 37], "label": "SSTI"},
+    {"cwe": "CWE-79", "severity": "high", "line_range": [33, 37], "label": "Reflected XSS"},
+    {"cwe": "CWE-78", "severity": "critical", "line_range": [42, 45], "label": "command injection"},
+    {"cwe": "CWE-22", "severity": "high", "line": 52, "label": "path traversal"},
+    {"cwe": "CWE-502", "severity": "critical", "line": 59, "label": "unsafe deserialization"},
+    {"cwe": "CWE-916", "severity": "high", "line": 64, "label": "weak password hash"},
+    {"cwe": "CWE-918", "severity": "high", "line": 70, "label": "SSRF"},
+    {"cwe": "CWE-489", "severity": "high", "line": 75, "label": "debug mode exposed"}
+  ],
+  "must_not_appear_rule_prefixes": ["bandit.B401", "bandit.B402", "bandit.B403", "bandit.B404", "bandit.B405", "bandit.B406", "bandit.B407", "bandit.B408", "bandit.B411", "bandit.B413"],
+  "must_not_appear_cwes": ["CWE-605", "CWE-94"]
+}

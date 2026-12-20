@@ -1,0 +1,270 @@
+{
+  "version": "3.0.0",
+  "sources": {
+    "owasp": "OWASP Top 10:2021",
+    "mitre_attack": "MITRE ATT&CK Enterprise v15.1",
+    "cwe": "MITRE CWE 4.16"
+  },
+  "mappings": {
+    "CWE-22": {
+      "name": "Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+      "owasp": ["A01:2021 - Broken Access Control"],
+      "provenance": "official_list",
+      "rationale": "CWE-22 is explicitly listed in OWASP Top 10:2021 A01.",
+      "attack_techniques": [
+        {"id": "T1005", "name": "Data from Local System", "reason": "Traversal sequences allow reading or writing files outside the intended directory."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-78": {
+      "name": "Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+      "owasp": ["A03:2021 - Injection"],
+      "provenance": "official_list",
+      "rationale": "CWE-78 is explicitly listed in OWASP Top 10:2021 A03.",
+      "attack_techniques": [
+        {"id": "T1059", "name": "Command and Scripting Interpreter", "reason": "Untrusted input reaches a shell or OS interpreter to run arbitrary commands."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-79": {
+      "name": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+      "owasp": ["A03:2021 - Injection"],
+      "provenance": "official_list",
+      "rationale": "CWE-79 is explicitly listed in OWASP Top 10:2021 A03.",
+      "attack_techniques": [
+        {"id": "T1059.007", "name": "Command and Scripting Interpreter: JavaScript", "reason": "Injected scripts execute inside the victim browser session."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-89": {
+      "name": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+      "owasp": ["A03:2021 - Injection"],
+      "provenance": "official_list",
+      "rationale": "CWE-89 is explicitly listed in OWASP Top 10:2021 A03.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Injected SQL syntax alters database queries to steal or modify data."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-94": {
+      "name": "Improper Control of Generation of Code ('Code Injection')",
+      "owasp": ["A03:2021 - Injection"],
+      "provenance": "official_list",
+      "rationale": "CWE-94 is explicitly listed in OWASP Top 10:2021 A03.",
+      "attack_techniques": [
+        {"id": "T1059", "name": "Command and Scripting Interpreter", "reason": "Dynamic code evaluation executes attacker-supplied instructions."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-98": {
+      "name": "Improper Control of Filename for Include/Require Statement in PHP Program ('PHP Remote File Inclusion')",
+      "owasp": ["A03:2021 - Injection"],
+      "provenance": "official_list",
+      "rationale": "CWE-98 is explicitly listed in OWASP Top 10:2021 A03 mapped CWEs.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "User-controlled include/require paths load unintended local or remote PHP code."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-295": {
+      "name": "Improper Certificate Validation",
+      "owasp": ["A07:2021 - Identification and Authentication Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-295 is explicitly listed in OWASP Top 10:2021 A07.",
+      "attack_techniques": [
+        {"id": "T1557", "name": "Adversary-in-the-Middle", "reason": "Disabled TLS validation lets attackers intercept or tamper with traffic."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-327": {
+      "name": "Use of a Broken or Risky Cryptographic Algorithm",
+      "owasp": ["A02:2021 - Cryptographic Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-327 is explicitly listed in OWASP Top 10:2021 A02.",
+      "attack_techniques": [
+        {"id": "T1110.002", "name": "Brute Force: Password Cracking", "reason": "Broken cryptographic algorithms lower the cost of forging collisions or cracking hashes."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-328": {
+      "name": "Use of Weak Hash",
+      "owasp": ["A02:2021 - Cryptographic Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-328 is explicitly listed in OWASP Top 10:2021 A02.",
+      "attack_techniques": [
+        {"id": "T1110.002", "name": "Brute Force: Password Cracking", "reason": "Fast weak hashes like MD5/SHA-1 are trivial to brute-force."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-330": {
+      "name": "Use of Insufficiently Random Values",
+      "owasp": ["A02:2021 - Cryptographic Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-330 is explicitly listed in OWASP Top 10:2021 A02 mapped CWEs.",
+      "attack_techniques": [],
+      "status": "mapped"
+    },
+    "CWE-347": {
+      "name": "Improper Verification of Cryptographic Signature",
+      "owasp": ["A02:2021 - Cryptographic Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-347 is explicitly listed in OWASP Top 10:2021 A02.",
+      "attack_techniques": [
+        {"id": "T1550.001", "name": "Use Alternate Authentication Material: Application Access Token", "reason": "Skipping signature checks lets attackers forge access tokens."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-352": {
+      "name": "Cross-Site Request Forgery (CSRF)",
+      "owasp": ["A01:2021 - Broken Access Control"],
+      "provenance": "official_list",
+      "rationale": "CWE-352 is explicitly listed in OWASP Top 10:2021 A01.",
+      "attack_techniques": [],
+      "status": "partial"
+    },
+    "CWE-367": {
+      "name": "Time-of-check Time-of-use (TOCTOU) Race Condition",
+      "owasp": ["A04:2021 - Insecure Design"],
+      "provenance": "reviewer_judgment",
+      "rationale": "Not in OWASP 2021's core CWE list; grouped under A04 Insecure Design as a concurrency design flaw requiring manual review.",
+      "attack_techniques": [],
+      "status": "partial"
+    },
+    "CWE-400": {
+      "name": "Uncontrolled Resource Consumption",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "reviewer_judgment",
+      "rationale": "Missing outbound request timeout exposes worker threads to slow-peer exhaustion; grouped under A05 by reviewer judgment.",
+      "attack_techniques": [
+        {"id": "T1499.004", "name": "Endpoint Denial of Service: Application or System Exploitation", "reason": "Missing HTTP timeouts let hanging peers exhaust worker threads."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-489": {
+      "name": "Active Debug Code",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "reviewer_judgment",
+      "rationale": "CWE-489 is not among the 20 CWEs mapped in OWASP Top 10:2021 A05's imported list; grouped under A05 Security Misconfiguration by reviewer judgment.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Exposed interactive debuggers (e.g. Werkzeug) leak tracebacks or allow code execution."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-502": {
+      "name": "Deserialization of Untrusted Data",
+      "owasp": ["A08:2021 - Software and Data Integrity Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-502 is explicitly listed in OWASP Top 10:2021 A08.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Untrusted object deserialization can run arbitrary code via gadget chains."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-601": {
+      "name": "URL Redirection to Untrusted Site ('Open Redirect')",
+      "owasp": ["A01:2021 - Broken Access Control"],
+      "provenance": "official_list",
+      "rationale": "CWE-601 is explicitly listed in OWASP Top 10:2021 A01.",
+      "attack_techniques": [
+        {"id": "T1566.002", "name": "Phishing: Spearphishing Link", "reason": "Open redirects on trusted domains aid phishing campaigns."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-611": {
+      "name": "Improper Restriction of XML External Entity Reference",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "official_list",
+      "rationale": "CWE-611 is explicitly listed in OWASP Top 10:2021 A05.",
+      "attack_techniques": [
+        {"id": "T1005", "name": "Data from Local System", "reason": "External XML entities can disclose local files or trigger internal requests."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-617": {
+      "name": "Reachable Assertion",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "reviewer_judgment",
+      "rationale": "assert statements are stripped under Python -O; grouped under A05 as a minor hardening observation by reviewer judgment.",
+      "attack_techniques": [],
+      "status": "partial"
+    },
+    "CWE-798": {
+      "name": "Use of Hard-coded Credentials",
+      "owasp": ["A07:2021 - Identification and Authentication Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-798 is explicitly listed in OWASP Top 10:2021 A07.",
+      "attack_techniques": [
+        {"id": "T1552.001", "name": "Unsecured Credentials: Credentials In Files", "reason": "Secrets committed inside source code can be harvested by anyone with access."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-916": {
+      "name": "Use of Password Hash With Insufficient Computational Effort",
+      "owasp": ["A02:2021 - Cryptographic Failures"],
+      "provenance": "official_list",
+      "rationale": "CWE-916 is explicitly listed in OWASP Top 10:2021 A02.",
+      "attack_techniques": [
+        {"id": "T1110.002", "name": "Brute Force: Password Cracking", "reason": "Fast unsalted hashes allow rapid offline cracking of leaked passwords."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-918": {
+      "name": "Server-Side Request Forgery (SSRF)",
+      "owasp": ["A10:2021 - Server-Side Request Forgery (SSRF)"],
+      "provenance": "official_list",
+      "rationale": "CWE-918 is explicitly listed in OWASP Top 10:2021 A10.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Attackers force the server to fetch internal services or metadata endpoints."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-942": {
+      "name": "Permissive Cross-domain Policy with Untrusted Domains",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "official_list",
+      "rationale": "CWE-942 is explicitly listed in OWASP Top 10:2021 A05.",
+      "attack_techniques": [],
+      "status": "partial"
+    },
+    "CWE-1327": {
+      "name": "Binding to an Unrestricted IP Address",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "reviewer_judgment",
+      "rationale": "Secondary CWE for binding directly to 0.0.0.0 (all interfaces); not in OWASP 2021's core A05 list, assigned by reviewer judgment.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Binding a dev server to 0.0.0.0 exposes it beyond localhost."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-1333": {
+      "name": "Inefficient Regular Expression Complexity",
+      "owasp": ["A05:2021 - Security Misconfiguration"],
+      "provenance": "reviewer_judgment",
+      "rationale": "Not in OWASP 2021's core CWE list; grouped under A05 by reviewer judgment due to regex-based CPU exhaustion.",
+      "attack_techniques": [
+        {"id": "T1499.004", "name": "Endpoint Denial of Service: Application or System Exploitation", "reason": "Crafted strings cause catastrophic regex backtracking and high CPU load."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-1336": {
+      "name": "Improper Neutralization of Special Elements Used in a Template Engine",
+      "owasp": ["A03:2021 - Injection"],
+      "provenance": "reviewer_judgment",
+      "rationale": "Official MITRE CWE for Server-Side Template Injection; grouped under A03 Injection by reviewer judgment (added after core OWASP 2021 list).",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Attacker-controlled template expressions execute code on the server."}
+      ],
+      "status": "mapped"
+    },
+    "CWE-1395": {
+      "name": "Dependency on Vulnerable Third-Party Component",
+      "owasp": ["A06:2021 - Vulnerable and Outdated Components"],
+      "provenance": "reviewer_judgment",
+      "rationale": "OWASP 2021 A06's imported list contains CWE-937, CWE-1035, and CWE-1104; CWE-1395 is MITRE's modern component-dependency weakness and is grouped under A06 by reviewer judgment.",
+      "attack_techniques": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "reason": "Known CVEs in third-party packages can be exploited when reachable."}
+      ],
+      "status": "mapped"
+    }
+  }
+}

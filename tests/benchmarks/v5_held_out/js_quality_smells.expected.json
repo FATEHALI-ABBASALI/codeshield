@@ -1,0 +1,4 @@
+{
+  "description": "v5 held-out JS quality fixture: must score strictly below 100 with non-zero ignored_error_callbacks and unhandled_await penalties.",
+  "expect_quality_below_100": true
+}

@@ -1,0 +1,10 @@
+{
+  "description": "v6 held-out PHP fixture: cookie unserialize, open redirect, file inclusion, weak password hash, safe password_hash & basename include.",
+  "expected": [
+    {"class": "deserialization", "cwe": "CWE-502", "line": 7, "severity": "critical", "confidence": "confirmed"},
+    {"class": "open_redirect", "cwe": "CWE-601", "line": 12, "severity": "medium", "confidence": "confirmed"},
+    {"class": "file_inclusion", "cwe": "CWE-98", "line": 18, "severity": "high", "confidence": "confirmed"},
+    {"class": "weak_password_hash", "cwe": "CWE-916", "line": 22, "severity": "high"}
+  ],
+  "must_not_flag_high_lines": [27, 32, 37]
+}

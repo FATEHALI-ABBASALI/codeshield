@@ -1,0 +1,474 @@
+# CodeShield curated, pinned, offline Semgrep AST & config rules (v2.0.0)
+# Supplements codeshield-taint.yml with context-aware sink, secret, and misconfig rules.
+# 100% deterministic static analysis — NO AI, NO network required.
+
+rules:
+  # ==================== PYTHON ====================
+  - id: codeshield.python.sqli.format-string
+    languages: [python]
+    severity: ERROR
+    message: SQL query constructed with string formatting or concatenation may allow SQL Injection.
+    metadata:
+      cwe: ["CWE-89"]
+      impact_class: "sql_injection"
+      attack_type: "SQL Injection"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.execute(f"...")
+          - pattern: $CUR.execute("..." % $X)
+          - pattern: $CUR.execute("...".format(...))
+          - pattern: $CUR.execute($A + $B)
+          - pattern: $CUR.executemany(f"...")
+
+  - id: codeshield.python.command-injection.shell-true
+    languages: [python]
+    severity: ERROR
+    message: Subprocess invoked with shell=True or os.system() can allow OS Command Injection.
+    metadata:
+      cwe: ["CWE-78"]
+      impact_class: "rce_command"
+      attack_type: "Command Injection"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: subprocess.check_call(..., shell=True, ...)
+      - pattern: os.system($CMD)
+      - pattern: os.popen($CMD)
+
+  - id: codeshield.python.rce.eval-exec
+    languages: [python]
+    severity: ERROR
+    message: Use of eval() or exec() risks arbitrary code execution if input is untrusted.
+    metadata:
+      cwe: ["CWE-94"]
+      impact_class: "rce_code"
+      attack_type: "Remote Code Execution"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: exec($X)
+
+  - id: codeshield.python.deserialization.pickle-yaml
+    languages: [python]
+    severity: ERROR
+    message: Unsafe deserialization using pickle/marshal/shelve/yaml.load can execute arbitrary code.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: pickle.loads($X)
+      - pattern: pickle.load($X)
+      - pattern: _pickle.loads($X)
+      - pattern: marshal.loads($X)
+      - pattern: marshal.load($X)
+      - pattern: shelve.open($X)
+      - pattern: yaml.load($X)
+      - pattern: yaml.load($X, Loader=yaml.Loader)
+      - pattern: yaml.load($X, Loader=yaml.UnsafeLoader)
+
+  - id: codeshield.python.ssti.render-template-string
+    languages: [python]
+    severity: ERROR
+    message: render_template_string() with dynamic string risks Server-Side Template Injection (SSTI).
+    metadata:
+      cwe: ["CWE-1336"]
+      impact_class: "ssti_rce"
+      attack_type: "Server-Side Template Injection"
+      confidence: "likely"
+      rule_pack_version: "3.0.0"
+    pattern-either:
+      - pattern: render_template_string($X + $Y, ...)
+      - pattern: render_template_string(f"...", ...)
+      - pattern: render_template_string("...".format(...), ...)
+      - pattern: render_template_string("..." % $X, ...)
+      - pattern: jinja2.Template($X)
+
+  - id: codeshield.python.ssrf.requests-dynamic
+    languages: [python]
+    severity: WARNING
+    message: Outbound HTTP request uses a dynamic URL; validate host/scheme against an allowlist to prevent SSRF.
+    metadata:
+      cwe: ["CWE-918"]
+      impact_class: "ssrf"
+      attack_type: "Server-Side Request Forgery (SSRF)"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: requests.get($URL, ...)
+          - pattern: requests.post($URL, ...)
+          - pattern: httpx.get($URL, ...)
+          - pattern: urllib.request.urlopen($URL, ...)
+      - pattern-not: requests.get("...", ...)
+      - pattern-not: requests.post("...", ...)
+      - pattern-not: httpx.get("...", ...)
+
+  - id: codeshield.python.weak-crypto.password-hash
+    languages: [python]
+    severity: ERROR
+    message: Weak hash algorithm (MD5/SHA-1) used in a password hashing context; use Argon2id, scrypt, or bcrypt.
+    metadata:
+      cwe: ["CWE-916", "CWE-328"]
+      impact_class: "weak_password_hash"
+      attack_type: "Weak Password Hashing"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              def $FN(...):
+                  ...
+                  hashlib.md5(...)
+          - pattern: |
+              def $FN(...):
+                  ...
+                  hashlib.sha1(...)
+      - metavariable-regex:
+          metavariable: $FN
+          regex: "(?i).*(pass|pwd|secret|cred|login|auth).*"
+
+  - id: codeshield.python.weak-crypto.md5-sha1
+    languages: [python]
+    severity: WARNING
+    message: Weak cryptographic hash (MD5 or SHA-1) used; prefer SHA-256 or stronger.
+    metadata:
+      cwe: ["CWE-327", "CWE-328"]
+      impact_class: "weak_crypto"
+      attack_type: "Weak Cryptography"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+
+  - id: codeshield.python.misconfig.flask-debug-all-interfaces
+    languages: [python]
+    severity: ERROR
+    message: Flask debug mode enabled and exposed on all network interfaces (0.0.0.0).
+    metadata:
+      cwe: ["CWE-489", "CWE-1327"]
+      impact_class: "debug_exposed_public"
+      attack_type: "Debug Mode Exposed"
+      confidence: "confirmed"
+      rule_pack_version: "3.0.0"
+    pattern: $APP.run(..., host="0.0.0.0", ..., debug=True, ...)
+
+  - id: codeshield.python.misconfig.flask-debug-all-interfaces-alt
+    languages: [python]
+    severity: ERROR
+    message: Flask debug mode enabled and exposed on all network interfaces (0.0.0.0).
+    metadata:
+      cwe: ["CWE-489", "CWE-1327"]
+      impact_class: "debug_exposed_public"
+      attack_type: "Debug Mode Exposed"
+      confidence: "confirmed"
+      rule_pack_version: "3.0.0"
+    pattern: $APP.run(..., debug=True, ..., host="0.0.0.0", ...)
+
+  - id: codeshield.python.misconfig.flask-debug-true
+    languages: [python]
+    severity: WARNING
+    message: Flask debug=True exposes the interactive Werkzeug debugger and stack traces.
+    metadata:
+      cwe: ["CWE-489"]
+      impact_class: "debug_mode"
+      attack_type: "Debug Mode Exposed"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern: $APP.run(..., debug=True, ...)
+
+  - id: codeshield.python.misconfig.tls-verify-false
+    languages: [python]
+    severity: WARNING
+    message: TLS certificate verification disabled (verify=False), exposing traffic to MITM attacks.
+    metadata:
+      cwe: ["CWE-295"]
+      impact_class: "insecure_config"
+      attack_type: "TLS Verification Disabled"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: requests.get(..., verify=False, ...)
+      - pattern: requests.post(..., verify=False, ...)
+      - pattern: requests.put(..., verify=False, ...)
+      - pattern: requests.delete(..., verify=False, ...)
+      - pattern: httpx.get(..., verify=False, ...)
+      - pattern: httpx.Client(..., verify=False, ...)
+
+  - id: codeshield.python.path-traversal.open-join
+    languages: [python]
+    severity: WARNING
+    message: File path constructed from dynamic input without containment check may allow Path Traversal.
+    metadata:
+      cwe: ["CWE-22"]
+      impact_class: "path_traversal"
+      attack_type: "Path Traversal"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: open(os.path.join($BASE, $USER_PATH), ...)
+      - pattern: open("/" + $USER_PATH, ...)
+      - pattern: open(f"...", ...)
+      - pattern: send_file($USER_PATH, ...)
+
+  - id: codeshield.python.xxe.xml-parse
+    languages: [python]
+    severity: WARNING
+    message: Standard Python XML parser may allow XML entity expansion/XXE; use defusedxml.
+    metadata:
+      cwe: ["CWE-611"]
+      impact_class: "xxe"
+      attack_type: "XXE"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: xml.etree.ElementTree.parse($X)
+      - pattern: xml.etree.ElementTree.fromstring($X)
+      - pattern: xml.dom.minidom.parseString($X)
+
+  - id: codeshield.python.jwt.verify-disabled
+    languages: [python]
+    severity: ERROR
+    message: JWT signature verification disabled allows forged authentication tokens.
+    metadata:
+      cwe: ["CWE-347"]
+      impact_class: "auth_bypass"
+      attack_type: "Authentication Weakness"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: 'jwt.decode(..., options={"verify_signature": False}, ...)'
+      - pattern: 'jwt.decode(..., verify=False, ...)'
+
+  - id: codeshield.python.info-exposure.hardcoded-secret
+    languages: [python]
+    severity: ERROR
+    message: Hardcoded password, secret, or API key literal in source code.
+    metadata:
+      cwe: ["CWE-798"]
+      impact_class: "hardcoded_secret"
+      attack_type: "Hardcoded Secret"
+      confidence: "confirmed"
+      is_secret: true
+      rule_pack_version: "2.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: $VAR = "$VAL"
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: "(?i).*(secret_key|api_key|apikey|password|passwd|access_token|private_key|auth_token|db_pass|jwt_secret).*"
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: "^(?!\\s*$)(?!CHANGE_ME)(?!YOUR_)(?!EXAMPLE)(?!PLACEHOLDER).{6,}$"
+
+  - id: codeshield.python.toctou.file-exists-open
+    languages: [python]
+    severity: INFO
+    message: Narrow TOCTOU race pattern (check existence then open). Prefer atomic O_CREAT|O_EXCL or try/except.
+    metadata:
+      cwe: ["CWE-367"]
+      impact_class: "minor_hardening"
+      attack_type: "Race Condition (TOCTOU)"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    pattern: |
+      if os.path.exists($P):
+          ...
+          open($P, ...)
+
+  - id: codeshield.python.dos.unbounded-regex
+    languages: [python]
+    severity: INFO
+    message: Nested quantifier regex may cause catastrophic backtracking (ReDoS).
+    metadata:
+      cwe: ["CWE-1333"]
+      impact_class: "minor_hardening"
+      attack_type: "ReDoS Risk"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    patterns:
+      - pattern: re.compile($PAT, ...)
+      - metavariable-regex:
+          metavariable: $PAT
+          regex: ".*\\([^)]*[+*][^)]*\\)[+*].*"
+
+  # ==================== JAVASCRIPT / TYPESCRIPT ====================
+  - id: codeshield.js.xss.dangerously-set-innerhtml
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: DOM innerHTML/outerHTML/document.write risks Cross-Site Scripting (XSS).
+    metadata:
+      cwe: ["CWE-79"]
+      impact_class: "xss"
+      attack_type: "Cross-Site Scripting (XSS)"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: $EL.innerHTML = $X
+      - pattern: $EL.outerHTML = $X
+      - pattern: document.write($X)
+
+  - id: codeshield.react.xss.dangerously-set-innerhtml
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: React dangerouslySetInnerHTML bypasses escaping and risks Cross-Site Scripting (XSS).
+    metadata:
+      cwe: ["CWE-79"]
+      impact_class: "xss"
+      attack_type: "Cross-Site Scripting (XSS)"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-regex: 'dangerouslySetInnerHTML\s*=\s*\{\{\s*__html\s*:'
+
+  - id: codeshield.js.rce.eval-function
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval() or new Function() executes arbitrary JavaScript code.
+    metadata:
+      cwe: ["CWE-94"]
+      impact_class: "rce_code"
+      attack_type: "Remote Code Execution"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function($X)
+
+  - id: codeshield.js.weak-crypto.md5-sha1
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Weak hash algorithm (md5/sha1) used in crypto.createHash().
+    metadata:
+      cwe: ["CWE-327", "CWE-328"]
+      impact_class: "weak_crypto"
+      attack_type: "Weak Cryptography"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: crypto.createHash("md5")
+      - pattern: crypto.createHash("sha1")
+
+  - id: codeshield.js.misconfig.tls-reject-unauthorized
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Disabling TLS verification (rejectUnauthorized: false) exposes traffic to MITM attacks."
+    metadata:
+      cwe: ["CWE-295"]
+      impact_class: "insecure_config"
+      attack_type: "TLS Verification Disabled"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern: "{rejectUnauthorized: false}"
+
+  - id: codeshield.js.cors.wildcard
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Wildcard CORS origin widens cross-origin exposure.
+    metadata:
+      cwe: ["CWE-942"]
+      impact_class: "insecure_config"
+      attack_type: "Permissive CORS"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    pattern: 'cors({origin: "*"})'
+
+  - id: codeshield.js.csrf.disabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: CSRF protection appears disabled or bypassed.
+    metadata:
+      cwe: ["CWE-352"]
+      impact_class: "insecure_config"
+      attack_type: "CSRF"
+      confidence: "possible"
+      rule_pack_version: "2.0.0"
+    pattern: "csrf({ignoreMethods: [...]})"
+
+  # ==================== JAVA ====================
+  - id: codeshield.java.deserialization.object-input
+    languages: [java]
+    severity: ERROR
+    message: Java ObjectInputStream.readObject() can trigger insecure deserialization gadget chains.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern: $OIS.readObject()
+
+  - id: codeshield.java.weak-crypto.md5-sha1
+    languages: [java]
+    severity: WARNING
+    message: Weak digest algorithm (MD5/SHA-1) passed to MessageDigest.getInstance().
+    metadata:
+      cwe: ["CWE-327", "CWE-328"]
+      impact_class: "weak_crypto"
+      attack_type: "Weak Cryptography"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+
+  # ==================== PHP ====================
+  - id: codeshield.php.rce.eval
+    languages: [php]
+    severity: ERROR
+    message: eval() executes arbitrary PHP code.
+    metadata:
+      cwe: ["CWE-94"]
+      impact_class: "rce_code"
+      attack_type: "Remote Code Execution"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern: eval($X)
+
+  - id: codeshield.php.deserialization.unserialize
+    languages: [php]
+    severity: ERROR
+    message: unserialize() on untrusted data risks PHP object injection and RCE.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern: unserialize($X)
+
+  # ==================== GO ====================
+  - id: codeshield.go.misconfig.tls-skip-verify
+    languages: [go]
+    severity: WARNING
+    message: InsecureSkipVerify set to true disables TLS certificate validation.
+    metadata:
+      cwe: ["CWE-295"]
+      impact_class: "insecure_config"
+      attack_type: "TLS Verification Disabled"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern: "tls.Config{..., InsecureSkipVerify: true, ...}"
+
+  - id: codeshield.go.weak-crypto.md5-sha1
+    languages: [go]
+    severity: WARNING
+    message: Weak cryptographic hash (md5/sha1) used; prefer crypto/sha256.
+    metadata:
+      cwe: ["CWE-327", "CWE-328"]
+      impact_class: "weak_crypto"
+      attack_type: "Weak Cryptography"
+      confidence: "likely"
+      rule_pack_version: "2.0.0"
+    pattern-either:
+      - pattern: md5.New()
+      - pattern: sha1.New()

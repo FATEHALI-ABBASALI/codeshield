@@ -1,0 +1,10 @@
+{
+  "name": "javascript_express",
+  "expected": [
+    {"cwe": "CWE-89", "severity": "high", "line": 8},
+    {"cwe": "CWE-78", "severity": "critical", "line": 13},
+    {"cwe": "CWE-79", "severity": "high", "line": 18},
+    {"cwe": "CWE-22", "severity": "high", "line": 23},
+    {"cwe": "CWE-918", "severity": "high", "line": 28}
+  ]
+}

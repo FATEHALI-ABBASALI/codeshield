@@ -1,0 +1,202 @@
+# CodeShield v6.0.0 PHP & Go taint, file inclusion, weak password hashing, and shared sources
+# (100% offline, deterministic, zero AI)
+
+rules:
+  # ==================== PHP TAINT (SHARED SOURCES) ====================
+  - id: codeshield.taint.php.deserialization
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Untrusted PHP request/cookie input flows into unserialize(), enabling object injection / RCE.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "confirmed"
+      rule_pack_version: "6.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_COOKIE[...]
+      - pattern: $_REQUEST[...]
+      - pattern: $_FILES[...]
+      - pattern: $_SERVER[...]
+      - pattern: file_get_contents("php://input")
+      - pattern: getallheaders()
+    pattern-sinks:
+      - pattern: unserialize($X)
+
+  - id: codeshield.taint.php.open-redirect-v6
+    mode: taint
+    languages: [php]
+    severity: WARNING
+    message: Untrusted PHP input flows into Location header redirect (Open Redirect).
+    metadata:
+      cwe: ["CWE-601"]
+      impact_class: "open_redirect"
+      attack_type: "Open Redirect"
+      confidence: "confirmed"
+      rule_pack_version: "6.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_COOKIE[...]
+      - pattern: $_REQUEST[...]
+      - pattern: $_SERVER[...]
+    pattern-sinks:
+      - pattern: 'header("Location: " . $URL)'
+      - pattern: 'header("Location: " . $URL, ...)'
+      - pattern: 'header("location: " . $URL)'
+
+  - id: codeshield.taint.php.file-inclusion
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Untrusted PHP input controls include/require filename (Local/Remote File Inclusion).
+    metadata:
+      cwe: ["CWE-98"]
+      impact_class: "path_traversal"
+      attack_type: "File Inclusion"
+      confidence: "confirmed"
+      rule_pack_version: "6.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_COOKIE[...]
+      - pattern: $_REQUEST[...]
+      - pattern: $_FILES[...]
+      - pattern: $_SERVER[...]
+    pattern-sanitizers:
+      - pattern: basename(...)
+    pattern-sinks:
+      - pattern: include $P;
+      - pattern: include_once $P;
+      - pattern: require $P;
+      - pattern: require_once $P;
+      - pattern: include($P);
+      - pattern: include_once($P);
+      - pattern: require($P);
+      - pattern: require_once($P);
+
+  - id: codeshield.php.weak-crypto.password-hash
+    languages: [php]
+    severity: ERROR
+    message: Weak hash (md5/sha1/crypt) used in a PHP password context; use password_hash() with Argon2id or bcrypt.
+    metadata:
+      cwe: ["CWE-916"]
+      impact_class: "weak_password_hash"
+      attack_type: "Weak Password Hashing"
+      confidence: "likely"
+      rule_pack_version: "6.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              function $FN(...) {
+                ...
+                md5(...);
+                ...
+              }
+          - pattern: |
+              function $FN(...) {
+                ...
+                sha1(...);
+                ...
+              }
+      - metavariable-regex:
+          metavariable: $FN
+          regex: "(?i).*(pass|pwd|secret|cred|login|auth).*"
+
+  - id: codeshield.php.weak-crypto.password-var
+    languages: [php]
+    severity: ERROR
+    message: Weak hash (md5/sha1) called directly on a password variable; use password_hash().
+    metadata:
+      cwe: ["CWE-916"]
+      impact_class: "weak_password_hash"
+      attack_type: "Weak Password Hashing"
+      confidence: "likely"
+      rule_pack_version: "6.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: md5($V)
+          - pattern: sha1($V)
+      - metavariable-regex:
+          metavariable: $V
+          regex: "(?i).*(pass|pwd|cred).*"
+
+  # ==================== GO TAINT (SHARED SOURCES) ====================
+  - id: codeshield.taint.go.ssrf-v6
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: Untrusted HTTP header, cookie, form, or query value flows into outbound http.Get/Post (SSRF).
+    metadata:
+      cwe: ["CWE-918"]
+      impact_class: "ssrf"
+      attack_type: "Server-Side Request Forgery (SSRF)"
+      confidence: "confirmed"
+      rule_pack_version: "6.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+      - pattern: $R.PostFormValue(...)
+      - pattern: $R.Header.Get(...)
+      - pattern: $R.Cookie(...)
+      - pattern: $C.Query(...)
+      - pattern: $C.Param(...)
+      - pattern: $C.PostForm(...)
+    pattern-sinks:
+      - pattern: http.Get($URL)
+      - pattern: http.Post($URL, ...)
+
+  - id: codeshield.taint.go.open-redirect-v6
+    mode: taint
+    languages: [go]
+    severity: WARNING
+    message: Untrusted HTTP input flows into http.Redirect() without relative-path or host allowlist check.
+    metadata:
+      cwe: ["CWE-601"]
+      impact_class: "open_redirect"
+      attack_type: "Open Redirect"
+      confidence: "confirmed"
+      rule_pack_version: "6.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+      - pattern: $R.PostFormValue(...)
+      - pattern: $R.Header.Get(...)
+      - pattern: $R.Cookie(...)
+      - pattern: $C.Query(...)
+      - pattern: $C.Param(...)
+      - pattern: $C.PostForm(...)
+    pattern-sinks:
+      - pattern: http.Redirect($W, $R, $URL, ...)
+
+  - id: codeshield.go.weak-crypto.password-hash
+    languages: [go]
+    severity: ERROR
+    message: Weak hash (md5/sha1) used in a Go password context; use golang.org/x/crypto/bcrypt or argon2id.
+    metadata:
+      cwe: ["CWE-916"]
+      impact_class: "weak_password_hash"
+      attack_type: "Weak Password Hashing"
+      confidence: "likely"
+      rule_pack_version: "6.0.0"
+    patterns:
+      - pattern-either:
+          - pattern: md5.Sum($X)
+          - pattern: sha1.Sum($X)
+          - pattern: md5.New()
+          - pattern: sha1.New()
+      - pattern-either:
+          - pattern-inside: |
+              func $FN(...) {
+                ...
+              }
+          - pattern-inside: |
+              func $FN(...) $RET {
+                ...
+              }
+      - metavariable-regex:
+          metavariable: $FN
+          regex: "(?i).*(pass|pwd|secret|cred|login|auth).*"

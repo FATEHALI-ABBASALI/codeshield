@@ -1,0 +1,702 @@
+# CodeShield custom Semgrep TAINT-MODE rules (v3.0.0)
+# 100% offline, deterministic source-to-sink data-flow rules with sanitizers.
+# SSTI (CWE-1336) and Reflected XSS (CWE-79) are strictly separate rules and findings.
+
+rules:
+  # ==================== PYTHON TAINT RULES ====================
+  - id: codeshield.taint.python.sqli
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input flows into a SQL query string without parameterization.
+    metadata:
+      cwe: ["CWE-89"]
+      impact_class: "sql_injection"
+      attack_type: "SQL Injection"
+      confidence: "confirmed"
+      rule_pack_version: "3.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.args[...]
+      - pattern: request.form
+      - pattern: request.form.get(...)
+      - pattern: request.form[...]
+      - pattern: request.values
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.data
+      - pattern: request.headers
+      - pattern: request.headers.get(...)
+      - pattern: request.cookies
+      - pattern: request.cookies.get(...)
+      - pattern: input(...)
+      - pattern: sys.argv
+    pattern-sanitizers:
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: uuid.UUID(...)
+      - patterns:
+          - pattern-inside: |
+              $CUR.execute("...", ($X, ...))
+          - pattern: $X
+    pattern-sinks:
+      - patterns:
+          - pattern: $CUR.execute($QUERY, ...)
+          - focus-metavariable: $QUERY
+      - patterns:
+          - pattern: $CUR.executemany($QUERY, ...)
+          - focus-metavariable: $QUERY
+      - patterns:
+          - pattern: $CUR.executescript($QUERY)
+          - focus-metavariable: $QUERY
+
+  - id: codeshield.taint.python.ssti
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input becomes part of template source passed to render_template_string / Template() (SSTI, RCE risk).
+    metadata:
+      cwe: ["CWE-1336"]
+      impact_class: "ssti_rce"
+      attack_type: "Server-Side Template Injection"
+      confidence: "confirmed"
+      rule_pack_version: "3.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.args[...]
+      - pattern: request.form
+      - pattern: request.form.get(...)
+      - pattern: request.values
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.data
+      - pattern: request.headers.get(...)
+      - pattern: request.cookies.get(...)
+      - pattern: input(...)
+    pattern-sanitizers:
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: uuid.UUID(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: render_template_string($TMPL, ...)
+          - focus-metavariable: $TMPL
+      - patterns:
+          - pattern: jinja2.Template($TMPL, ...)
+          - focus-metavariable: $TMPL
+      - patterns:
+          - pattern: jinja2.Environment(...).from_string($TMPL)
+          - focus-metavariable: $TMPL
+      - patterns:
+          - pattern: Template($TMPL, ...)
+          - focus-metavariable: $TMPL
+
+  - id: codeshield.taint.python.reflected-xss-template
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input reaches render_template_string HTML response without escaping (Reflected XSS).
+    metadata:
+      cwe: ["CWE-79"]
+      impact_class: "xss"
+      attack_type: "Reflected XSS"
+      confidence: "confirmed"
+      rule_pack_version: "3.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.args[...]
+      - pattern: request.form
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.headers.get(...)
+      - pattern: request.cookies.get(...)
+    pattern-sanitizers:
+      - pattern: markupsafe.escape(...)
+      - pattern: escape(...)
+      - pattern: html.escape(...)
+      - pattern: bleach.clean(...)
+      - pattern: int(...)
+      - pattern: uuid.UUID(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: render_template_string($TMPL, ...)
+          - focus-metavariable: $TMPL
+      - pattern: Markup($X)
+      - pattern: markupsafe.Markup($X)
+      - pattern: make_response(f"...")
+      - pattern: HTMLResponse($X)
+
+  - id: codeshield.taint.python.command-injection
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input flows into a shell command execution sink (OS Command Injection).
+    metadata:
+      cwe: ["CWE-78"]
+      impact_class: "rce_command"
+      attack_type: "Command Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.form
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.data
+      - pattern: request.headers.get(...)
+      - pattern: request.cookies.get(...)
+      - pattern: input(...)
+      - pattern: sys.argv
+    pattern-sanitizers:
+      - pattern: shlex.quote(...)
+      - pattern: ipaddress.ip_address(...)
+      - pattern: int(...)
+      - pattern: uuid.UUID(...)
+    pattern-sinks:
+      - pattern: subprocess.run($CMD, ..., shell=True, ...)
+      - pattern: subprocess.Popen($CMD, ..., shell=True, ...)
+      - pattern: subprocess.call($CMD, ..., shell=True, ...)
+      - pattern: subprocess.check_output($CMD, ..., shell=True, ...)
+      - pattern: subprocess.check_call($CMD, ..., shell=True, ...)
+      - pattern: os.system($CMD)
+      - pattern: os.popen($CMD)
+
+  - id: codeshield.taint.python.path-traversal
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input flows into a file path operation without verified base-directory containment.
+    metadata:
+      cwe: ["CWE-22"]
+      impact_class: "path_traversal"
+      attack_type: "Path Traversal"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.form
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.files
+      - pattern: request.headers.get(...)
+      - pattern: request.cookies.get(...)
+      - pattern: input(...)
+    pattern-sanitizers:
+      - pattern: werkzeug.utils.secure_filename(...)
+      - pattern: secure_filename(...)
+      - pattern: os.path.basename(...)
+      - pattern: Path($X).name
+      - pattern: |
+          $P = os.path.realpath(...)
+          if not $P.startswith(...):
+              ...
+      - pattern: |
+          $P = Path(...).resolve()
+          if not str($P).startswith(...):
+              ...
+      - pattern: |
+          $P = Path(...).resolve()
+          if not $P.is_relative_to(...):
+              ...
+      - pattern: |
+          $P = Path(...).resolve()
+          $P.relative_to(...)
+    pattern-sinks:
+      - pattern: open($PATH, ...)
+      - pattern: send_file($PATH, ...)
+      - pattern: send_from_directory($DIR, $PATH, ...)
+      - pattern: Path($PATH).read_text(...)
+      - pattern: Path($PATH).read_bytes(...)
+
+  - id: codeshield.taint.python.deserialization
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input flows into an unsafe deserializer (pickle/marshal/shelve/yaml.load), risking Remote Code Execution.
+    metadata:
+      cwe: ["CWE-502"]
+      impact_class: "rce_deserialization"
+      attack_type: "Insecure Deserialization"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: request.data
+      - pattern: request.get_data(...)
+      - pattern: request.body
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+      - pattern: request.files
+      - pattern: request.cookies.get(...)
+      - pattern: input(...)
+    pattern-sinks:
+      - pattern: pickle.loads($X)
+      - pattern: pickle.load($X)
+      - pattern: _pickle.loads($X)
+      - pattern: marshal.loads($X)
+      - pattern: marshal.load($X)
+      - pattern: shelve.open($X)
+      - pattern: yaml.load($X)
+      - pattern: yaml.load($X, Loader=yaml.Loader)
+      - pattern: yaml.load($X, Loader=yaml.UnsafeLoader)
+
+  - id: codeshield.taint.python.ssrf
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input flows into an outbound HTTP request URL without allowlist validation (SSRF).
+    metadata:
+      cwe: ["CWE-918"]
+      impact_class: "ssrf"
+      attack_type: "Server-Side Request Forgery (SSRF)"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.form
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.data
+      - pattern: request.headers.get(...)
+      - pattern: request.cookies.get(...)
+      - pattern: input(...)
+    pattern-sanitizers:
+      - pattern: |
+          if $HOST not in $ALLOW:
+              ...
+      - pattern: |
+          if urlparse($U).hostname not in $ALLOW:
+              ...
+      - patterns:
+          - pattern-inside: |
+              $PARSED = urlparse($U)
+              if $PARSED.hostname not in $ALLOW:
+                  ...
+              ...
+          - pattern: $U
+    pattern-sinks:
+      - patterns:
+          - pattern: requests.get($URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: requests.post($URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: requests.put($URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: requests.delete($URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: requests.request($M, $URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: httpx.get($URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: httpx.post($URL, ...)
+          - focus-metavariable: $URL
+      - patterns:
+          - pattern: urllib.request.urlopen($URL, ...)
+          - focus-metavariable: $URL
+
+  - id: codeshield.taint.python.eval-exec
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Untrusted input flows into eval()/exec(), enabling arbitrary code execution.
+    metadata:
+      cwe: ["CWE-94"]
+      impact_class: "rce_code"
+      attack_type: "Remote Code Execution"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+      - pattern: request.json
+      - pattern: request.get_json(...)
+      - pattern: request.data
+      - pattern: input(...)
+    pattern-sinks:
+      - pattern: eval($X)
+      - pattern: exec($X)
+
+  - id: codeshield.taint.python.open-redirect
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: Untrusted input flows into a redirect destination without host validation (Open Redirect).
+    metadata:
+      cwe: ["CWE-601"]
+      impact_class: "open_redirect"
+      attack_type: "Open Redirect"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+      - pattern: request.values.get(...)
+    pattern-sanitizers:
+      - pattern: |
+          if $HOST not in $ALLOW:
+              ...
+    pattern-sinks:
+      - pattern: redirect($URL, ...)
+      - pattern: RedirectResponse(url=$URL, ...)
+
+  # ==================== JAVASCRIPT / TYPESCRIPT TAINT ====================
+  - id: codeshield.taint.js.sqli
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted Express/request input flows into a SQL query string.
+    metadata:
+      cwe: ["CWE-89"]
+      impact_class: "sql_injection"
+      attack_type: "SQL Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+      - pattern: req.headers
+      - pattern: req.cookies
+    pattern-sinks:
+      - patterns:
+          - pattern: $DB.query($Q, ...)
+          - focus-metavariable: $Q
+      - patterns:
+          - pattern: $DB.execute($Q, ...)
+          - focus-metavariable: $Q
+
+  - id: codeshield.taint.js.command-injection
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted request input flows into child_process exec/execSync (OS Command Injection).
+    metadata:
+      cwe: ["CWE-78"]
+      impact_class: "rce_command"
+      attack_type: "Command Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+    pattern-sinks:
+      - pattern: exec($CMD, ...)
+      - pattern: execSync($CMD, ...)
+      - pattern: child_process.exec($CMD, ...)
+      - pattern: child_process.execSync($CMD, ...)
+
+  - id: codeshield.taint.js.xss
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted input flows into an HTML/DOM response sink (XSS).
+    metadata:
+      cwe: ["CWE-79"]
+      impact_class: "xss"
+      attack_type: "Cross-Site Scripting (XSS)"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+      - pattern: window.location.search
+      - pattern: window.location.hash
+    pattern-sanitizers:
+      - pattern: DOMPurify.sanitize(...)
+      - pattern: escapeHtml(...)
+      - pattern: validator.escape(...)
+      - pattern: fs.readFileSync(...)
+      - pattern: fs.readFile(...)
+    pattern-sinks:
+      - pattern: res.send($X)
+      - pattern: $EL.innerHTML = $X
+      - pattern: $EL.outerHTML = $X
+      - pattern: document.write($X)
+
+  - id: codeshield.taint.js.path-traversal
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted input flows into filesystem read/write without validated base-directory check.
+    metadata:
+      cwe: ["CWE-22"]
+      impact_class: "path_traversal"
+      attack_type: "Path Traversal"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+    pattern-sanitizers:
+      - pattern: path.basename(...)
+    pattern-sinks:
+      - pattern: fs.readFile($P, ...)
+      - pattern: fs.readFileSync($P, ...)
+      - pattern: res.sendFile($P, ...)
+
+  - id: codeshield.taint.js.ssrf
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Untrusted input flows into fetch/axios URL without allowlist check (SSRF).
+    metadata:
+      cwe: ["CWE-918"]
+      impact_class: "ssrf"
+      attack_type: "Server-Side Request Forgery (SSRF)"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: req.query
+      - pattern: req.body
+      - pattern: req.params
+    pattern-sinks:
+      - pattern: fetch($URL, ...)
+      - pattern: axios.get($URL, ...)
+      - pattern: axios.post($URL, ...)
+      - pattern: http.get($URL, ...)
+      - pattern: https.get($URL, ...)
+
+  # ==================== PHP TAINT ====================
+  - id: codeshield.taint.php.command-injection
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Untrusted PHP superglobal input flows into a shell execution function.
+    metadata:
+      cwe: ["CWE-78"]
+      impact_class: "rce_command"
+      attack_type: "Command Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_REQUEST[...]
+    pattern-sanitizers:
+      - pattern: escapeshellarg(...)
+      - pattern: escapeshellcmd(...)
+    pattern-sinks:
+      - pattern: exec($CMD)
+      - pattern: system($CMD)
+      - pattern: shell_exec($CMD)
+      - pattern: passthru($CMD)
+
+  - id: codeshield.taint.php.xss
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Untrusted PHP input echoed without htmlspecialchars() escaping (Reflected XSS).
+    metadata:
+      cwe: ["CWE-79"]
+      impact_class: "xss"
+      attack_type: "Cross-Site Scripting (XSS)"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_REQUEST[...]
+    pattern-sanitizers:
+      - pattern: htmlspecialchars(...)
+      - pattern: htmlentities(...)
+      - pattern: file_get_contents(...)
+    pattern-sinks:
+      - pattern: echo $X;
+      - pattern: print $X;
+
+  - id: codeshield.taint.php.sqli
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Untrusted PHP input flows into a SQL query without prepared statements.
+    metadata:
+      cwe: ["CWE-89"]
+      impact_class: "sql_injection"
+      attack_type: "SQL Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_REQUEST[...]
+    pattern-sinks:
+      - pattern: mysqli_query($CONN, $Q)
+      - pattern: $DB->query($Q)
+
+  - id: codeshield.taint.php.path-traversal
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Untrusted PHP input flows into file read without basename/path containment check.
+    metadata:
+      cwe: ["CWE-22"]
+      impact_class: "path_traversal"
+      attack_type: "Path Traversal"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $_GET[...]
+      - pattern: $_POST[...]
+      - pattern: $_REQUEST[...]
+    pattern-sanitizers:
+      - pattern: basename(...)
+    pattern-sinks:
+      - pattern: file_get_contents($P)
+      - pattern: readfile($P)
+
+  # ==================== JAVA TAINT ====================
+  - id: codeshield.taint.java.sqli
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted request parameter flows into Statement SQL query without PreparedStatement.
+    metadata:
+      cwe: ["CWE-89"]
+      impact_class: "sql_injection"
+      attack_type: "SQL Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $REQ.getParameter(...)
+      - pattern: $REQ.getHeader(...)
+    pattern-sinks:
+      - pattern: $STMT.executeQuery($Q)
+      - pattern: $STMT.executeUpdate($Q)
+      - pattern: $STMT.execute($Q)
+
+  - id: codeshield.taint.java.command-injection
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted request parameter flows into Runtime.exec().
+    metadata:
+      cwe: ["CWE-78"]
+      impact_class: "rce_command"
+      attack_type: "Command Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $REQ.getParameter(...)
+    pattern-sinks:
+      - pattern: Runtime.getRuntime().exec($CMD)
+
+  - id: codeshield.taint.java.path-traversal
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted request parameter flows into File/Paths.get without canonical base-directory validation.
+    metadata:
+      cwe: ["CWE-22"]
+      impact_class: "path_traversal"
+      attack_type: "Path Traversal"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $REQ.getParameter(...)
+    pattern-sinks:
+      - pattern: new File($P)
+      - pattern: Files.readAllBytes(Paths.get($P))
+
+  # ==================== GO TAINT ====================
+  - id: codeshield.taint.go.sqli
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: Untrusted HTTP input flows into a dynamically formatted SQL query.
+    metadata:
+      cwe: ["CWE-89"]
+      impact_class: "sql_injection"
+      attack_type: "SQL Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $DB.Query($Q, ...)
+          - focus-metavariable: $Q
+      - patterns:
+          - pattern: $DB.Exec($Q, ...)
+          - focus-metavariable: $Q
+
+  - id: codeshield.taint.go.ssrf
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: Untrusted HTTP input flows into http.Get/Post without URL allowlist validation (SSRF).
+    metadata:
+      cwe: ["CWE-918"]
+      impact_class: "ssrf"
+      attack_type: "Server-Side Request Forgery (SSRF)"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+    pattern-sinks:
+      - pattern: http.Get($URL)
+      - pattern: http.Post($URL, ...)
+
+  - id: codeshield.taint.go.command-injection
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: Untrusted HTTP input flows into shell command execution via exec.Command.
+    metadata:
+      cwe: ["CWE-78"]
+      impact_class: "rce_command"
+      attack_type: "Command Injection"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+    pattern-sinks:
+      - pattern: exec.Command("sh", "-c", $CMD)
+      - pattern: exec.Command("bash", "-c", $CMD)
+
+  - id: codeshield.taint.go.path-traversal
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: Untrusted HTTP input flows into os.Open/os.ReadFile without validated base-directory check.
+    metadata:
+      cwe: ["CWE-22"]
+      impact_class: "path_traversal"
+      attack_type: "Path Traversal"
+      confidence: "confirmed"
+      rule_pack_version: "2.0.0"
+    pattern-sources:
+      - pattern: $R.URL.Query().Get(...)
+      - pattern: $R.FormValue(...)
+    pattern-sinks:
+      - pattern: os.Open($P)
+      - pattern: os.ReadFile($P)

@@ -1,0 +1,12 @@
+{
+  "description": "Generalized v4 JS dev fixture: secrets, eval, node-serialize, open redirect, Math.random token + safe guards.",
+  "expected": [
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 8, "severity": "high"},
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 11, "severity": "high"},
+    {"class": "code_injection", "cwe": "CWE-94", "line": 18, "severity": "critical"},
+    {"class": "deserialization", "cwe": "CWE-502", "line": 24, "severity": "critical"},
+    {"class": "open_redirect", "cwe": "CWE-601", "line": 30, "severity": "medium"},
+    {"class": "insecure_randomness", "cwe": "CWE-330", "line": 35, "severity": "medium"}
+  ],
+  "must_not_flag_lines": [13, 45, 53, 58]
+}

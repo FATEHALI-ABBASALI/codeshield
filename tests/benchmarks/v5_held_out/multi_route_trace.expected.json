@@ -1,0 +1,16 @@
+{
+  "description": "v5 held-out multi-route JS fixture: trace isolation, consecutive secrets, object secrets, label/env exclusions, sink line precision.",
+  "expected": [
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 10},
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 11},
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 12},
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 16},
+    {"class": "hardcoded_secret", "cwe": "CWE-798", "line": 17},
+    {"class": "xss", "cwe": "CWE-79", "line": 25, "trace_lines": [24, 25]},
+    {"class": "command_injection", "cwe": "CWE-78", "line": 30, "trace_lines": [29, 30]},
+    {"class": "path_traversal", "cwe": "CWE-22", "line": 38, "trace_lines": [36, 37, 38]},
+    {"class": "open_redirect", "cwe": "CWE-601", "line": 43, "trace_lines": [43]},
+    {"class": "insecure_randomness", "cwe": "CWE-330", "line": 47}
+  ],
+  "must_not_flag_lines": [20, 21]
+}

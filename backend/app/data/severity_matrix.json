@@ -1,0 +1,189 @@
+{
+  "version": "4.0.0",
+  "description": "CodeShield deterministic severity model: rule impact class x exposure evidence. Never copies raw tool severity.",
+  "levels_order": ["info", "low", "medium", "high", "critical"],
+  "impact_classes": {
+    "rce_command": {
+      "label": "OS Command Injection (RCE)",
+      "with_taint": "critical",
+      "without_taint": "high",
+      "reason_with_taint": "Critical because untrusted user input is proven to reach an OS shell execution sink (Remote Code Execution).",
+      "reason_without_taint": "High (lowered from Critical): dangerous shell execution sink found, but no full source-to-sink taint proof."
+    },
+    "rce_deserialization": {
+      "label": "Unsafe Deserialization (RCE)",
+      "with_taint": "critical",
+      "without_taint": "high",
+      "reason_with_taint": "Critical because untrusted input reaches an unsafe deserializer (pickle/marshal/shelve/yaml.load), enabling arbitrary code execution.",
+      "reason_without_taint": "High (lowered from Critical): unsafe deserializer present, but untrusted data flow was not fully proven."
+    },
+    "ssti_rce": {
+      "label": "Server-Side Template Injection (SSTI)",
+      "with_taint": "critical",
+      "without_taint": "high",
+      "reason_with_taint": "Critical because untrusted input flows into a template engine compilation sink, enabling XSS and server-side code execution.",
+      "reason_without_taint": "High (lowered from Critical): dynamic template string sink found without full source-to-sink proof."
+    },
+    "rce_code": {
+      "label": "Dynamic Code Execution (eval/exec)",
+      "with_taint": "critical",
+      "without_taint": "high",
+      "reason_with_taint": "Critical because untrusted input reaches eval()/exec(), permitting arbitrary code execution.",
+      "reason_without_taint": "High (lowered from Critical): eval()/exec() sink found without proven untrusted input flow."
+    },
+    "sql_injection": {
+      "label": "SQL Injection",
+      "with_taint": "high",
+      "without_taint": "high",
+      "reason_with_taint": "High because untrusted input reaches a dynamic SQL query without parameterization (full data-flow proof).",
+      "reason_without_taint": "High because SQL query is dynamically constructed; verify whether external input can reach it."
+    },
+    "path_traversal": {
+      "label": "Path Traversal",
+      "with_taint": "high",
+      "without_taint": "medium",
+      "reason_with_taint": "High because untrusted input reaches a filesystem operation without a verified base-directory check.",
+      "reason_without_taint": "Medium (lowered from High): dynamic file path detected without proven untrusted input flow."
+    },
+    "ssrf": {
+      "label": "Server-Side Request Forgery (SSRF)",
+      "with_taint": "high",
+      "without_taint": "medium",
+      "reason_with_taint": "High because untrusted input controls an outbound server HTTP request without an allowlist.",
+      "reason_without_taint": "Medium (lowered from High): dynamic outbound HTTP URL detected without proven untrusted input flow."
+    },
+    "xss": {
+      "label": "Cross-Site Scripting (XSS)",
+      "with_taint": "high",
+      "without_taint": "medium",
+      "reason_with_taint": "High because untrusted input reaches an unescaped HTML/DOM output sink.",
+      "reason_without_taint": "Medium (lowered from High): unsafe HTML/DOM sink detected without proven untrusted input flow."
+    },
+    "hardcoded_secret": {
+      "label": "Hardcoded Secret or Credential",
+      "with_taint": "high",
+      "without_taint": "high",
+      "reason_with_taint": "High because an embedded secret/credential in source code can be harvested and abused.",
+      "reason_without_taint": "High because a hardcoded secret or password literal is stored directly in source code."
+    },
+    "debug_exposed_public": {
+      "label": "Debug Server Exposed on All Interfaces",
+      "with_taint": "high",
+      "without_taint": "high",
+      "reason_with_taint": "High because debug mode is enabled while binding to 0.0.0.0, exposing the interactive debugger over the network.",
+      "reason_without_taint": "High because debug mode is enabled while binding to 0.0.0.0, exposing the interactive debugger over the network."
+    },
+    "debug_mode": {
+      "label": "Debug Mode Enabled",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because debug mode exposes tracebacks and interactive debugging if reached.",
+      "reason_without_taint": "Medium because debug mode exposes tracebacks and interactive debugging if reached."
+    },
+    "debug_bind_all": {
+      "label": "Bind to All Network Interfaces",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because binding to 0.0.0.0 exposes the service to all network interfaces.",
+      "reason_without_taint": "Medium because binding to 0.0.0.0 exposes the service to all network interfaces."
+    },
+    "weak_password_hash": {
+      "label": "Weak Hash Used for Passwords",
+      "with_taint": "high",
+      "without_taint": "high",
+      "reason_with_taint": "High because MD5/SHA-1 are fast, broken hashes unsuitable for passwords and easily cracked offline.",
+      "reason_without_taint": "High because MD5/SHA-1 are used in a password context where offline brute-force cracking is trivial."
+    },
+    "weak_crypto": {
+      "label": "Weak Cryptographic Hash (Non-Password)",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because MD5/SHA-1 lack collision resistance for non-password cryptographic use.",
+      "reason_without_taint": "Medium because MD5/SHA-1 lack collision resistance; upgrade to SHA-256 unless strictly non-security checksum."
+    },
+    "insecure_randomness": {
+      "label": "Insecure Randomness in Security Context",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because a non-cryptographic PRNG is used in a security-sensitive identifier (token, secret, key, nonce, OTP, or session).",
+      "reason_without_taint": "Medium because a non-cryptographic PRNG appears inside a security-sensitive variable or function context."
+    },
+    "auth_bypass": {
+      "label": "Authentication / Signature Bypass",
+      "with_taint": "high",
+      "without_taint": "high",
+      "reason_with_taint": "High because disabling token signature verification allows forged authentication tokens.",
+      "reason_without_taint": "High because disabling token signature verification allows forged authentication tokens."
+    },
+    "xxe": {
+      "label": "XML External Entity (XXE)",
+      "with_taint": "high",
+      "without_taint": "medium",
+      "reason_with_taint": "High because untrusted XML parsed with an unhardened parser can disclose files or trigger DoS.",
+      "reason_without_taint": "Medium (lowered from High): unhardened XML parser detected without proven external input."
+    },
+    "open_redirect": {
+      "label": "Open Redirect",
+      "with_taint": "medium",
+      "without_taint": "low",
+      "reason_with_taint": "Medium because untrusted input controls redirect targets, enabling phishing links.",
+      "reason_without_taint": "Low (lowered from Medium): dynamic redirect detected without proven untrusted input flow."
+    },
+    "vulnerable_dependency": {
+      "label": "Vulnerable Third-Party Dependency",
+      "with_taint": "high",
+      "without_taint": "medium",
+      "reason_with_taint": "Severity mapped directly from published OSV/NVD advisory CVSS score.",
+      "reason_without_taint": "Severity mapped directly from published OSV/NVD advisory CVSS score."
+    },
+    "insecure_config": {
+      "label": "Security Configuration Issue",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because an explicit security control (such as TLS verification, CSRF defense, or CORS origin restriction) is weakened.",
+      "reason_without_taint": "Medium because an explicit security control (such as TLS verification, CSRF defense, or CORS origin restriction) is weakened."
+    },
+    "tls_disabled": {
+      "label": "TLS Certificate Verification Disabled",
+      "with_taint": "high",
+      "without_taint": "high",
+      "reason_with_taint": "High because TLS certificate verification is explicitly disabled, allowing active interception of HTTPS traffic.",
+      "reason_without_taint": "High because TLS certificate verification is explicitly disabled, allowing active interception of HTTPS traffic."
+    },
+    "csrf": {
+      "label": "Missing Cross-Site Request Forgery Protection",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because cookie-authenticated state changes lack anti-CSRF token or SameSite protection.",
+      "reason_without_taint": "Medium because cookie-authenticated state changes lack anti-CSRF token or SameSite protection."
+    },
+    "cors": {
+      "label": "Permissive CORS Policy",
+      "with_taint": "medium",
+      "without_taint": "medium",
+      "reason_with_taint": "Medium because wildcard or reflected origins allow untrusted sites to read cross-origin API responses.",
+      "reason_without_taint": "Medium because wildcard or reflected origins allow untrusted sites to read cross-origin API responses."
+    },
+    "missing_timeout": {
+      "label": "Missing HTTP Request Timeout",
+      "with_taint": "low",
+      "without_taint": "low",
+      "reason_with_taint": "Low hardening issue: missing timeout can hold worker threads open indefinitely on slow peers.",
+      "reason_without_taint": "Low hardening issue: missing timeout can hold worker threads open indefinitely on slow peers."
+    },
+    "minor_hardening": {
+      "label": "Minor Hardening Note",
+      "with_taint": "low",
+      "without_taint": "low",
+      "reason_with_taint": "Low hardening observation requiring review only in sensitive paths.",
+      "reason_without_taint": "Low hardening observation requiring review only in sensitive paths."
+    },
+    "info_note": {
+      "label": "Informational Observation",
+      "with_taint": "info",
+      "without_taint": "info",
+      "reason_with_taint": "Informational code-quality or observation note.",
+      "reason_without_taint": "Informational code-quality or observation note."
+    }
+  }
+}

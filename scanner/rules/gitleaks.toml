@@ -1,0 +1,50 @@
+title = "CodeShield Pinned Gitleaks Rules (pattern matching only; never tests secrets)"
+
+[[rules]]
+id = "codeshield-github-pat"
+description = "GitHub Personal Access Token"
+regex = '''\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{36}\b'''
+tags = ["secret", "github"]
+
+[[rules]]
+id = "codeshield-github-fine-grained-pat"
+description = "GitHub Fine-Grained Personal Access Token"
+regex = '''\bgithub_pat_[A-Za-z0-9_]{82}\b'''
+tags = ["secret", "github"]
+
+[[rules]]
+id = "codeshield-aws-access-key-id"
+description = "AWS Access Key ID"
+regex = '''\bAKIA[0-9A-Z]{16}\b'''
+tags = ["secret", "aws"]
+
+[[rules]]
+id = "codeshield-slack-token"
+description = "Slack API Token"
+regex = '''\bxox[baprs]-[0-9A-Za-z-]{10,48}\b'''
+tags = ["secret", "slack"]
+
+[[rules]]
+id = "codeshield-private-key-header"
+description = "Private Key PEM Header"
+regex = '''-----BEGIN (?:RSA |DSA |EC |OPENSSH )?PRIVATE KEY-----'''
+tags = ["secret", "private-key"]
+
+[[rules]]
+id = "codeshield-google-api-key"
+description = "Google Cloud API Key"
+regex = '''\bAIza[0-9A-Za-z_-]{35}\b'''
+tags = ["secret", "gcp"]
+
+[[rules]]
+id = "codeshield-stripe-live-key"
+description = "Stripe Live Secret Key"
+regex = '''\bsk_live_[0-9a-zA-Z]{24,}\b'''
+tags = ["secret", "stripe"]
+
+[[rules]]
+id = "codeshield-generic-api-key-assignment"
+description = "Generic hardcoded API key assignment"
+regex = '''(?i)(?:api_key|apikey|secret_key|access_token)\s*[:=]\s*["'][A-Za-z0-9_\-]{20,}["']'''
+tags = ["secret", "generic"]
+allowlist = { regexes = ['''CHANGE_ME|EXAMPLE|PLACEHOLDER|YOUR_'''] }

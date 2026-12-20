@@ -1,0 +1,8 @@
+{
+  "name": "java_app",
+  "expected": [
+    {"cwe": "CWE-89", "severity": "high", "line": 9},
+    {"cwe": "CWE-78", "severity": "critical", "line": 11},
+    {"cwe": "CWE-502", "severity": "high", "line": 12}
+  ]
+}

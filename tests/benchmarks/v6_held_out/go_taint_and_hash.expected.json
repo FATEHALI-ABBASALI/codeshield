@@ -1,0 +1,8 @@
+{
+  "description": "v6 held-out Go fixture: weak password hash, Header SSRF, FormValue redirect, ignored error quality smell.",
+  "expected": [
+    {"class": "weak_password_hash", "cwe": "CWE-916", "line": 11, "severity": "high"},
+    {"class": "ssrf", "cwe": "CWE-918", "line": 16, "severity": "high", "confidence": "confirmed"},
+    {"class": "open_redirect", "cwe": "CWE-601", "line": 22, "severity": "medium", "confidence": "confirmed"}
+  ]
+}

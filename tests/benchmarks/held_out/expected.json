@@ -1,0 +1,17 @@
+{
+  "name": "held_out_python",
+  "split": "held_out",
+  "expected": [
+    {"cwe": "CWE-798", "severity_max": "high", "line": 18, "label": "hardcoded secret"},
+    {"cwe": "CWE-89", "severity_max": "high", "line": 29, "label": "SQLi % formatting"},
+    {"cwe": "CWE-79", "severity_max": "high", "line": 35, "label": "Markup reflected XSS"},
+    {"cwe": "CWE-1336", "severity_max": "critical", "line": 41, "label": "SSTI render_template_string f-string"},
+    {"cwe": "CWE-79", "severity_max": "high", "line": 41, "label": "Reflected XSS on SSTI"},
+    {"cwe": "CWE-78", "severity_max": "critical", "line": 47, "label": "os.system command injection"},
+    {"cwe": "CWE-22", "severity_max": "high", "line": 54, "label": "path traversal f-string open"},
+    {"cwe": "CWE-918", "severity_max": "high", "line": 61, "label": "SSRF requests.get"},
+    {"cwe": "CWE-328", "severity_max": "medium", "line": 102, "label": "SHA-1 non-password hash"},
+    {"cwe": "CWE-502", "severity_max": "critical", "line": 106, "label": "pickle.loads(request.data)"}
+  ],
+  "safe_line_ranges": [[64, 98]]
+}
